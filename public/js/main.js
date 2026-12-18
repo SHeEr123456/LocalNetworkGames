@@ -25,6 +25,13 @@ const app = new OnlineGameApp({
     lobbyView: document.getElementById("lobbyView"),
     gameGrid: document.getElementById("gameGrid"),
     quickCreateBtn: document.getElementById("quickCreateBtn"),
+    monopolySetup: document.getElementById("monopolySetup"),
+    monoSeats: document.getElementById("monoSeats"),
+    monoLimit: document.getElementById("monoLimit"),
+    monoTimed: document.getElementById("monoTimed"),
+    monoModeHint: document.getElementById("monoModeHint"),
+    monoFriends: document.getElementById("monoFriends"),
+    monoSolo: document.getElementById("monoSolo"),
     roomListContainer: document.getElementById("roomListContainer"),
     roomList: document.getElementById("roomList"),
 
@@ -53,22 +60,34 @@ const app = new OnlineGameApp({
     tankTouchPad: document.getElementById("tankTouchPad"),
     flyingContainer: document.getElementById("flyingContainer"),
     flyingCanvas: document.getElementById("flyingCanvas"),
+    mahjongContainer: document.getElementById("mahjongContainer"),
+    mahjongSetup: document.getElementById("mahjongSetup"),
+    mjVariant: document.getElementById("mjVariant"),
+    mjNote: document.getElementById("mjNote"),
+    mjCommon: document.getElementById("mjCommon"),
+    mjOptions: document.getElementById("mjOptions"),
     monopolyContainer: document.getElementById("monopolyContainer"),
-    monopolyCanvas: document.getElementById("monopolyCanvas"),
-    monopolyBar: document.getElementById("monopolyBar"),
-    monopolyActions: document.getElementById("monopolyActions"),
-    monopolyPlayers: document.getElementById("monopolyPlayers"),
-    monopolyOwn: document.getElementById("monopolyOwn"),
-    monopolyLog: document.getElementById("monopolyLog"),
+    roomGrid: document.getElementById("roomGrid"),
+    historyPanel: document.getElementById("historyPanel"),
   },
 });
 
 app.init();
+
+// 便于调试 / 自动化：把实例挂到 window 上
+window.__lngApp = app;
 
 // 页面加载时用当前页面地址（含端口）填充服务器地址，
 // 这样无论服务端跑在 3000 还是自动切换后的其它端口，都能直接连上
 window.addEventListener("load", () => {
   if (window.location.host && app.el.serverAddress && !app.el.serverAddress.value) {
     app.el.serverAddress.value = window.location.host;
+  }
+
+  // 刷新页面 / 手机切后台回来后自动重连，由服务端按同一玩家身份接回原对局
+  try {
+    if (sessionStorage.getItem("lng_in_room")) app.connectFromInput();
+  } catch (e) {
+    /* 隐私模式下 sessionStorage 不可用，忽略 */
   }
 });

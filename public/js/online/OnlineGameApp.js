@@ -8,6 +8,9 @@ import { ChessGameClient } from "../games/chess/ChessGameClient.js";
 import { TankGameClient } from "../games/tank/TankGameClient.js";
 import { FlyingGameClient } from "../games/flying/FlyingGameClient.js";
 import { MonopolyGameClient } from "../games/monopoly/MonopolyGameClient.js";
+import { MahjongGameClient } from "../games/mahjong/MahjongGameClient.js";
+import { showToast } from "../core/toast.js";
+import { sfx } from "../core/sfx.js";
 
 /** 游戏类型 → 中文名（大厅、房间栏、房间列表共用） */
 const GAME_LABELS = {
@@ -15,6 +18,7 @@ const GAME_LABELS = {
   tank: "坦克大战",
   flying: "飞行棋",
   monopoly: "大富翁 · 厦门",
+  mahjong: "麻将",
 };
 
 export class OnlineGameApp {
@@ -34,6 +38,13 @@ export class OnlineGameApp {
 
     // 当前游戏实例
     this.game = null;
+
+    // 连接与自动重连
+    this.serverUrl = "";
+    this.reconnectAttempts = 0;
+    this.reconnectTimer = null;
+    this.manualClose = false;
+    this.pendingRoom = null;
 
     // 通用设置
     this.soundEnabled = true;
@@ -66,7 +77,13 @@ export class OnlineGameApp {
       if (item) this.selectGame(item.dataset.game, true);
     });
     this.el.quickCreateBtn?.addEventListener("click", () => this.createRoom());
-    this.el.backBtn?.addEventListener("click", () => this.leaveToLobby());
+    this.el.monoFriends.addEventListener("click", () => this.createRoom());
+    this.el.monoSolo.addEventListener("click", () => this.createRoom(true));
+    this.el.monoLimit.addEventListener("change", () => this.describeMonopolyMode());
+    this.el.backBtn?.addEventListener("click", () => {
+      if (this.game?.confirmLeave) this.game.confirmLeave();
+      else this.leaveToLobby();
+    });
     this.el.gameSelect?.addEventListener("change", () => this.syncGameSelection());
 
     // 房间列表用事件委托，避免每次渲染重复绑定
@@ -76,7 +93,19 @@ export class OnlineGameApp {
     });
 
     this.syncGameSelection();
+    this.loadMahjongCatalog();
     this.updateStatus("等待连接服务器...", "info");
+  }
+
+  async loadMahjongCatalog() {
+    try {
+      const res = await fetch("/data/mahjong-rules.json");
+      if (!res.ok) return;
+      this.mjCatalog = await res.json();
+      this.renderMahjongSetup();
+    } catch (e) {
+      /* 目录没载入时仍可按服务端默认规则开房 */
+    }
   }
 
   /** 选择游戏类型（卡片 / 侧栏导航都会调用） */
@@ -84,6 +113,11 @@ export class OnlineGameApp {
     if (!gameType || !this.el.gameSelect) return;
     this.el.gameSelect.value = gameType;
     this.syncGameSelection();
+    if (gameType === "monopoly") {
+      this.el.monopolySetup.scrollIntoView({ block: "nearest" });
+      this.updateStatus("已选择大富翁，可直接开房或和电脑玩", "info");
+      return;
+    }
     if (!silent) {
       this.updateStatus(`已选择「${GAME_LABELS[gameType] || gameType}」，点击「创建新房间」开局`, "info");
     }
@@ -98,6 +132,126 @@ export class OnlineGameApp {
     this.el.gameNav?.querySelectorAll("[data-game]").forEach((el) => {
       el.classList.toggle("active", el.dataset.game === current);
     });
+    const mono = current === "monopoly";
+    this.el.monopolySetup.hidden = !mono;
+    // 复用人数选择，手机也能在同一处配好人数、赛制和时钟。
+    if (mono) {
+      this.el.monoSeats.append(this.el.playerCountSelect);
+      this.describeMonopolyMode();
+    } else if (this.el.monoSeats.contains(this.el.playerCountSelect)) {
+      this.el.mahjongSetup.before(this.el.playerCountSelect);
+    }
+    this.renderMahjongSetup();
+  }
+
+  describeMonopolyMode() {
+    const limit = Number(this.el.monoLimit.value);
+    this.el.monoModeHint.textContent = limit
+      ? `${limit} 轮后比净资产，每 ${limit === 12 ? 4 : 6} 轮选增益`
+      : "不限轮次，最后一位没有破产的玩家获胜";
+  }
+
+  renderMahjongSetup() {
+    const box = this.el.mahjongSetup;
+    if (!box) return;
+    const on = this.el.gameSelect?.value === "mahjong";
+    box.hidden = !on;
+    if (this.el.playerCountSelect) {
+      this.el.playerCountSelect.disabled = on;
+      if (on) this.el.playerCountSelect.value = "4";
+    }
+    if (!on || !this.mjCatalog || this._mjReady) return;
+    const select = this.el.mjVariant;
+    select.innerHTML = "";
+    for (const [id, variant] of Object.entries(this.mjCatalog.variants)) {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = variant.name;
+      select.append(opt);
+    }
+    select.addEventListener("change", () => this.renderMahjongOptions());
+    this._mjReady = true;
+    this.renderMahjongOptions();
+  }
+
+  renderMahjongOptions() {
+    const id = this.el.mjVariant?.value || "quanzhou";
+    const variant = this.mjCatalog?.variants?.[id];
+    if (!variant || !this.el.mjOptions) return;
+    if (this.el.mjNote) this.el.mjNote.textContent = variant.note || "";
+    const common = this.el.mjCommon;
+    common.innerHTML = "";
+    if (variant.round !== "riichi") {
+      common.append(this.mjField("局数", this.mjSelect("hands", [
+        { value: "4", label: "4 局" },
+        { value: "8", label: "8 局" },
+        { value: "16", label: "16 局" },
+      ], "8")));
+      common.append(this.mjCheck("renchanCounts", "连庄也算一局", true));
+    }
+    const options = this.el.mjOptions;
+    options.innerHTML = "";
+    for (const spec of variant.options || []) {
+      if (spec.type === "bool") options.append(this.mjCheck(spec.key, spec.label, !!spec.default, spec.help));
+      else options.append(this.mjField(spec.label, this.mjSelect(spec.key, spec.choices, spec.default)));
+    }
+  }
+
+  mjField(label, control) {
+    const wrap = document.createElement("label");
+    wrap.className = "mj-field";
+    const span = document.createElement("span");
+    span.textContent = label;
+    wrap.append(span, control);
+    return wrap;
+  }
+
+  mjSelect(key, choices, value) {
+    const select = document.createElement("select");
+    select.className = "select";
+    select.dataset.mj = key;
+    for (const choice of choices || []) {
+      const opt = document.createElement("option");
+      opt.value = String(choice.value);
+      opt.textContent = choice.label;
+      if (String(choice.value) === String(value)) opt.selected = true;
+      select.append(opt);
+    }
+    return select;
+  }
+
+  mjCheck(key, label, checked, help) {
+    const wrap = document.createElement("label");
+    wrap.className = "mj-check";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.dataset.mj = key;
+    input.checked = !!checked;
+    const span = document.createElement("span");
+    span.textContent = help ? `${label}（${help}）` : label;
+    wrap.append(input, span);
+    return wrap;
+  }
+
+  readMahjongOptions() {
+    const options = {};
+    let hands = 8;
+    let renchanCounts = true;
+    const root = this.el.mahjongSetup;
+    if (!root) return { variant: "quanzhou", hands, renchanCounts, options };
+    root.querySelectorAll("[data-mj]").forEach((node) => {
+      const key = node.dataset.mj;
+      if (key === "hands") hands = Number(node.value);
+      else if (key === "renchanCounts") renchanCounts = node.checked;
+      else if (node.type === "checkbox") options[key] = node.checked;
+      else options[key] = node.value;
+    });
+    return {
+      variant: this.el.mjVariant?.value || "quanzhou",
+      hands,
+      renchanCounts,
+      options,
+    };
   }
 
   shortRoomId(id) {
@@ -119,18 +273,56 @@ export class OnlineGameApp {
     this.connect(address);
   }
 
+  /**
+   * 稳定的玩家标识：同一标签页内刷新页面会保留，新标签页则是新玩家。
+   * 服务端用它认出"重连的仍是同一个人"，避免刷新后变成第二个占着回合位的自己。
+   */
+  playerUid() {
+    const KEY = "lng_player_uid";
+    try {
+      let uid = sessionStorage.getItem(KEY);
+      if (!uid || !/^[a-z0-9]{6,40}$/i.test(uid)) {
+        uid = (Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)).toLowerCase();
+        sessionStorage.setItem(KEY, uid);
+      }
+      return uid;
+    } catch (e) {
+      return "";
+    }
+  }
+
   connect(address) {
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    // 同一页面只保留一条连接：先关掉旧的，避免同一个人留下两条连接互相打架
+    if (this.socket) {
+      const old = this.socket;
+      this.socket = null;
+      try {
+        old.close();
+      } catch (e) {
+        /* 忽略 */
+      }
+    }
+
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${address}`;
+    const uid = this.playerUid();
 
-    this.socket = new WebSocket(wsUrl);
+    this.serverUrl = address;
+    this.manualClose = false;
 
-    this.socket.onopen = () => {
+    const wsUrl = `${protocol}//${address}/${uid ? `?uid=${encodeURIComponent(uid)}` : ""}`;
+    const socket = new WebSocket(wsUrl);
+    this.socket = socket;
+
+    socket.onopen = () => {
+      if (this.socket !== socket) return;
       this.updateStatus("已连接到服务器", "success");
       this.el.roomListContainer.style.display = "block";
     };
 
-    this.socket.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
       try {
         const data = JSON.parse(event.data);
         this.handleServerMessage(data);
@@ -139,14 +331,65 @@ export class OnlineGameApp {
       }
     };
 
-    this.socket.onclose = () => {
-      this.updateStatus("连接已断开", "error");
-      this.resetToLobby();
+    socket.onclose = () => {
+      // 已被新连接替换：忽略旧连接的关闭事件
+      if (this.socket !== socket) return;
+      this.pendingRoom = null;
+      if (this.gameType === "monopoly" && this.roomId) {
+        this.el.roomStateTag.textContent = "重连中";
+        this.el.roomStateTag.className = "tag tag-wait";
+        this.game?.onConnectionLost?.();
+      }
+
+      if (this.manualClose) {
+        this.updateStatus("连接已断开", "error");
+        this.resetToLobby();
+        return;
+      }
+      // 同一身份自动重连，服务端会把我接回原来的房间
+      this.scheduleReconnect();
     };
 
-    this.socket.onerror = () => {
+    socket.onerror = () => {
+      if (this.socket !== socket) return;
       this.updateStatus("连接错误，请检查服务器地址", "error");
     };
+  }
+
+  /** 断线自动重连（指数退避，最多 6 次） */
+  scheduleReconnect() {
+    if (this.reconnectTimer) return;
+    if ((this.reconnectAttempts || 0) >= 6) {
+      this.updateStatus("连接已断开，请点击「连接」重新加入", "error");
+      this.resetToLobby();
+      return;
+    }
+    this.reconnectAttempts = (this.reconnectAttempts || 0) + 1;
+    const delay = Math.min(1000 * this.reconnectAttempts, 5000);
+
+    this.updateStatus(`连接中断，${Math.round(delay / 1000)} 秒后自动重连…`, "info");
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect(this.serverUrl || window.location.host);
+    }, delay);
+  }
+
+  /** 主动断开（返回大厅 / 手动重连前调用），不触发自动重连 */
+  disconnect() {
+    this.manualClose = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.socket) {
+      try {
+        this.socket.close();
+      } catch (e) {
+        /* 忽略 */
+      }
+      this.socket = null;
+    }
   }
 
   send(msg) {
@@ -159,11 +402,22 @@ export class OnlineGameApp {
     switch (data.type) {
       case "welcome":
         this.clientId = data.clientId;
+        this.reconnectAttempts = 0;
         this.updateStatus(`已连接，客户端ID: ${this.clientId}`, "success");
+        if (!data.resumed) {
+          if (this.roomId && this.gameType === "monopoly") {
+            // 断线超过服务端保留时间，不要在已失效的桌面上继续发动作。
+            this.resetToLobby();
+            showToast("原座位已释放，请从大厅重新加入", "warn");
+          }
+          this.send(this.pendingRoom || { type: "get_rooms" });
+        }
+        this.pendingRoom = null;
         break;
 
       case "room_created":
       case "room_joined":
+        if (this.roomId !== data.roomId) this.el.chatMessages.replaceChildren();
         this.roomId = data.roomId;
         this.playerColor = data.color;
         this.gameType = data.gameType || "chess";
@@ -185,10 +439,24 @@ export class OnlineGameApp {
         this.addChatMessage("系统", data.message || `玩家 ${data.clientId} 已离开房间`, true);
         break;
 
+      case "player_offline":
+        this.addChatMessage("系统", data.message || "对手掉线了，正在等待重连…", true);
+        this.game?.onPresence?.(data.clientId, false);
+        this.updateStatus("对手掉线，等待重连…", "info");
+        break;
+
+      case "player_online":
+        this.addChatMessage("系统", data.message || "对手已重新连接", true);
+        this.game?.onPresence?.(data.clientId, true);
+        this.updateStatus("对手已重新连接", "success");
+        break;
+
       case "chat":
         // 服务端会广播给所有人，前端过滤“自己”以避免重复显示
         if (data.clientId !== this.clientId) {
-          this.addChatMessage("对手", data.message, false);
+          const who = this.gameType === "monopoly" && this.gameState?.players?.[data.clientId]?.name;
+          this.addChatMessage(who || "对手", data.message, false);
+          this.game?.onChat?.();
         }
         break;
 
@@ -222,8 +490,26 @@ export class OnlineGameApp {
         }
         break;
 
+      case "mahjong_state":
+        if (this.game && this.gameType === "mahjong" && data.state) {
+          this.gameState = data.state;
+          this.game.onMahjongState(data.state);
+          this.updatePlayerInfo();
+          this.updateRoomTag();
+        }
+        break;
+
+      case "mahjong_emote":
+        if (this.game && this.gameType === "mahjong") this.game.onEmote?.(data);
+        break;
+
       case "game_restarted":
         this.gameState = data.gameState;
+        if (this.gameType === "monopoly" && this.gameState?.players?.[this.clientId]) {
+          this.playerColor = this.gameState.players[this.clientId].color;
+          this.updatePlayerInfo();
+          this.updateRoomTag();
+        }
         if (this.game) this.game.onGameRestarted(data);
         this.clearMoveHistory();
         this.addChatMessage("系统", data.message || "游戏已重新开始", true);
@@ -240,7 +526,10 @@ export class OnlineGameApp {
         break;
 
       case "error":
-        alert(data.message);
+        // 不再用 alert 打断操作：所有拒绝都走提示条，并把原因回传给当前游戏
+        showToast(data.message || "操作未生效", "error");
+        if (this.game?.onServerError) this.game.onServerError(data.message, data.action);
+        else this.updateStatus(data.message || "操作未生效", "error");
         break;
     }
   }
@@ -260,14 +549,18 @@ export class OnlineGameApp {
     this.el.tankContainer.style.display = "none";
     if (this.el.flyingContainer) this.el.flyingContainer.style.display = "none";
     if (this.el.monopolyContainer) this.el.monopolyContainer.style.display = "none";
+    if (this.el.mahjongContainer) this.el.mahjongContainer.style.display = "none";
 
     // 掷骰按钮：仅飞行棋使用（大富翁的骰子在自身操作区内）
     if (this.el.rollDiceBtn) {
       this.el.rollDiceBtn.style.display = this.gameType === "flying" ? "inline-block" : "none";
     }
 
+    this.applyGameLayout();
+
     if (this.el.roomGameName) {
-      this.el.roomGameName.textContent = GAME_LABELS[this.gameType] || this.gameType;
+      const variant = this.gameType === "mahjong" ? this.gameState?.variantName : "";
+      this.el.roomGameName.textContent = variant || GAME_LABELS[this.gameType] || this.gameType;
     }
 
     if (this.gameType === "tank") {
@@ -283,17 +576,16 @@ export class OnlineGameApp {
         app: this,
         canvas: this.el.flyingCanvas,
       });
+    } else if (this.gameType === "mahjong") {
+      if (this.el.mahjongContainer) this.el.mahjongContainer.style.display = "flex";
+      this.game = new MahjongGameClient({
+        app: this,
+        root: this.el.mahjongContainer,
+      });
     } else if (this.gameType === "monopoly") {
       if (this.el.monopolyContainer) this.el.monopolyContainer.style.display = "flex";
-      this.game = new MonopolyGameClient({
-        app: this,
-        canvas: this.el.monopolyCanvas,
-        barEl: this.el.monopolyBar,
-        actionsEl: this.el.monopolyActions,
-        playersEl: this.el.monopolyPlayers,
-        ownEl: this.el.monopolyOwn,
-        logEl: this.el.monopolyLog,
-      });
+      this.game = new MonopolyGameClient({ app: this, root: this.el.gameContainer });
+      window.scrollTo(0, 0);
     } else {
       this.el.chessboard.style.display = "block";
       this.game = new ChessGameClient({
@@ -306,6 +598,32 @@ export class OnlineGameApp {
     this.updatePlayerInfo();
     this.updateRoomTag();
     this.game.initWithState(this.gameState);
+
+    // 标记"正在对局中"，页面被刷新后可以自动重连回到牌桌
+    try {
+      sessionStorage.setItem("lng_in_room", "1");
+    } catch (e) {
+      /* 忽略隐私模式报错 */
+    }
+  }
+
+  /** 切换游戏布局；只有大富翁使用全宽牌桌。 */
+  applyGameLayout() {
+    const isMono = this.gameType === "monopoly";
+    const isMj = this.gameType === "mahjong";
+    document.body.classList.toggle("mono-room", isMono);
+    if (this.el.historyPanel) this.el.historyPanel.style.display = isMono || isMj ? "none" : "";
+    this.el.roomGrid?.classList.toggle("mode-monopoly", isMono);
+    this.el.roomGrid?.classList.toggle("mode-mahjong", isMj);
+    document.body.classList.add("room-mode");
+  }
+
+  resetGameLayout() {
+    document.body.classList.remove("mono-room");
+    if (this.el.historyPanel) this.el.historyPanel.style.display = "";
+    this.el.roomGrid?.classList.remove("mode-monopoly");
+    this.el.roomGrid?.classList.remove("mode-mahjong");
+    document.body.classList.remove("room-mode");
   }
 
   /** 房间栏状态标签：已结束 / 等待中 / 对局中 */
@@ -334,6 +652,11 @@ export class OnlineGameApp {
     this.roomId = null;
     this.playerColor = null;
     this.gameState = null;
+    try {
+      sessionStorage.removeItem("lng_in_room");
+    } catch (e) {
+      /* 忽略隐私模式报错 */
+    }
     if (this.game) this.game.destroy?.();
     this.game = null;
 
@@ -347,6 +670,9 @@ export class OnlineGameApp {
     if (this.el.rollDiceBtn) this.el.rollDiceBtn.style.display = "none";
     if (this.el.flyingContainer) this.el.flyingContainer.style.display = "none";
     if (this.el.monopolyContainer) this.el.monopolyContainer.style.display = "none";
+    if (this.el.mahjongContainer) this.el.mahjongContainer.style.display = "none";
+
+    this.resetGameLayout();
 
     if (this.el.roomStateTag) {
       this.el.roomStateTag.textContent = "等待中";
@@ -354,11 +680,22 @@ export class OnlineGameApp {
     }
   }
 
-  createRoom() {
+  createRoom(bots = false) {
     const gameType = this.el.gameSelect?.value || "chess";
-    const maxPlayers = Number(this.el.playerCountSelect?.value || 2);
-    if (!this.send({ type: "create_room", gameType, maxPlayers })) {
-      alert("请先连接到服务器");
+    const maxPlayers = gameType === "mahjong" ? 4 : Number(this.el.playerCountSelect?.value || 2);
+    const mahjong = gameType === "mahjong" ? this.readMahjongOptions() : undefined;
+    const monopoly = gameType === "monopoly" ? {
+      roundLimit: Number(this.el.monoLimit.value), timed: this.el.monoTimed.checked, bots,
+    } : undefined;
+    const request = { type: "create_room", gameType, maxPlayers, mahjong, monopoly };
+    if (!this.send(request)) {
+      if (monopoly) {
+        this.pendingRoom = request;
+        if (this.socket?.readyState !== WebSocket.CONNECTING) this.connectFromInput();
+        this.updateStatus("正在连接并开房…", "info");
+        return;
+      }
+      showToast("请先连接到服务器", "warn");
       return;
     }
     this.updateStatus("正在创建房间...", "info");
@@ -366,7 +703,7 @@ export class OnlineGameApp {
 
   refreshRoomList() {
     if (!this.send({ type: "get_rooms" })) {
-      alert("请先连接到服务器");
+      showToast("请先连接到服务器", "warn");
       return;
     }
     this.updateStatus("刷新房间列表中...", "info");
@@ -374,7 +711,7 @@ export class OnlineGameApp {
 
   joinRoom(roomId) {
     if (!this.send({ type: "join_room", roomId })) {
-      alert("请先连接到服务器");
+      showToast("请先连接到服务器", "warn");
       return;
     }
     this.updateStatus("正在加入房间...", "info");
@@ -393,7 +730,11 @@ export class OnlineGameApp {
   }
 
   sendMonopolyAction(payload) {
-    this.send({ type: "monopoly_action", ...payload });
+    return this.send({ type: "monopoly_action", ...payload });
+  }
+
+  sendMahjongAction(payload) {
+    this.send({ type: "mahjong_action", ...payload });
   }
 
   sendChatFromInput() {
@@ -413,7 +754,7 @@ export class OnlineGameApp {
 
   surrender() {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      alert("请先连接到服务器");
+      showToast("请先连接到服务器", "warn");
       return;
     }
     if (!this.roomId) return;
@@ -424,44 +765,15 @@ export class OnlineGameApp {
   toggleSound() {
     this.soundEnabled = !this.soundEnabled;
     this.el.toggleSoundBtn.textContent = `音效: ${this.soundEnabled ? "开" : "关"}`;
+    sfx.setEnabled(this.soundEnabled);
     this.playSound("select");
   }
 
   playSound(type) {
     if (!this.soundEnabled) return;
-    try {
-      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
-      switch (type) {
-        case "select":
-          oscillator.frequency.value = 523.25;
-          break;
-        case "move":
-          oscillator.frequency.value = 659.25;
-          break;
-        case "capture":
-          oscillator.frequency.value = 783.99;
-          break;
-        case "invalid":
-        default:
-          oscillator.frequency.value = 349.23;
-          break;
-      }
-
-      gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
-
-      oscillator.start();
-      oscillator.stop(audioContext.currentTime + 0.1);
-    } catch (e) {
-      // 某些浏览器/环境可能禁止自动播放或无 AudioContext
-      console.log("音效播放失败:", e);
-    }
+    // 统一走合成音效：不再每次新建 AudioContext，也不会被自动播放策略静默吞掉
+    const map = { select: "select", move: "click", capture: "gain", invalid: "error" };
+    sfx.play(map[type] || type);
   }
 
   updateStatus(message, type = "info") {
@@ -513,7 +825,9 @@ export class OnlineGameApp {
     const chatElement = this.el.chatMessages;
     const messageElement = document.createElement("div");
     messageElement.className = `chat-message ${isSystem ? "system" : sender === "我" ? "" : "opponent"}`;
-    messageElement.innerHTML = `<strong>${sender}:</strong> ${message}`;
+    const name = document.createElement("strong");
+    name.textContent = `${sender}:`;
+    messageElement.append(name, ` ${message}`);
     chatElement.appendChild(messageElement);
     chatElement.scrollTop = chatElement.scrollHeight;
   }
@@ -549,17 +863,27 @@ export class OnlineGameApp {
         .map((room) => {
           const maxPlayers = room.maxPlayers || 2;
           const full = room.playerCount >= maxPlayers;
-          const label = GAME_LABELS[room.gameType] || room.gameType;
-          const joinCell = full
-            ? '<button class="btn btn-sm" type="button" disabled>已满</button>'
+          const mode = room.gameType === "monopoly" ? ` · ${room.roundLimit ? room.roundLimit + " 轮" : "经典"}` : "";
+          const label = (GAME_LABELS[room.gameType] || "其他") + mode;
+          const joinCell = full || room.locked
+            ? `<button class="btn btn-sm" type="button" disabled>${full ? "已满" : "已开局"}</button>`
             : `<button class="btn btn-sm btn-solid" type="button" data-join="${room.id}">加入</button>`;
+
+          // 已结束的房间仍可加入（服务端会为新玩家自动重开一局），但要在列表里标清楚
+          const stateTag = room.gameOver
+            ? '<span class="tag tag-over">已结束 · 可重开</span>'
+            : full
+              ? '<span class="tag tag-live">已满员</span>'
+              : room.gameStarted
+                ? '<span class="tag tag-live">对局中</span>'
+                : '<span class="tag tag-wait">等待中</span>';
 
           return `
             <div class="row">
               <span class="tnum">#${this.shortRoomId(room.id)}</span>
               <span class="row-game">${label}</span>
-              <span class="row-count tnum">${room.playerCount} / ${maxPlayers}</span>
-              <span><span class="tag ${full ? "tag-live" : "tag-wait"}">${full ? "已满员" : "等待中"}</span></span>
+              <span class="row-count tnum">${room.playerCount} / ${maxPlayers}${room.bots ? ` · ${room.bots} 电脑` : ""}</span>
+              <span>${stateTag}</span>
               <span class="row-join">${joinCell}</span>
             </div>
           `;

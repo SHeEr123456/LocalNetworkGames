@@ -48,7 +48,7 @@ export class TankGameClient {
     window.addEventListener("keyup", this._onKeyUp);
     this.bindTouchPad();
     this.startInputLoop();
-    this._unbindResize = onCanvasResize(() => this.render());
+    this._unbindResize = onCanvasResize(() => this.render(), this.canvas);
     this.render();
   }
 

@@ -52,11 +52,13 @@ export function fitCanvas(canvas, ctx, logicalW, logicalH) {
 }
 
 /**
- * 绑定窗口尺寸变化（含跨屏 DPI 变化）自动重绘。
+ * 绑定重绘触发：窗口尺寸变化、跨屏 DPI 变化、以及**元素自身尺寸变化**
+ * （例如侧栏面板高度变化导致出现/消失滚动条，画布宽度被悄悄改变）。
  * @param {() => void} redraw
+ * @param {HTMLElement} [target] 需要监听的元素，通常就是 canvas 本身
  * @returns {() => void} 解绑函数
  */
-export function onCanvasResize(redraw) {
+export function onCanvasResize(redraw, target) {
   let raf = 0;
   const handler = () => {
     cancelAnimationFrame(raf);
@@ -64,14 +66,28 @@ export function onCanvasResize(redraw) {
   };
   window.addEventListener("resize", handler);
   window.addEventListener("orientationchange", handler);
+
+  let mq = null;
+  const onDprChange = () => handler();
   if (window.matchMedia) {
     // 缩放 / 拖到不同 DPI 显示器时 dpr 会变，需要重绘
-    const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-    mq.addEventListener?.("change", handler);
+    mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    mq.addEventListener?.("change", onDprChange);
   }
+
+  // 关键：布局变化（滚动条出现、侧栏换行、字体加载完成）不会触发 resize 事件，
+  // 只会改变元素宽度。若不监听，位图会停留在旧尺寸，被浏览器二次缩放 → 发虚。
+  let ro = null;
+  if (target && typeof ResizeObserver !== "undefined") {
+    ro = new ResizeObserver(handler);
+    ro.observe(target);
+  }
+
   return () => {
     cancelAnimationFrame(raf);
     window.removeEventListener("resize", handler);
     window.removeEventListener("orientationchange", handler);
+    mq?.removeEventListener?.("change", onDprChange);
+    ro?.disconnect();
   };
 }

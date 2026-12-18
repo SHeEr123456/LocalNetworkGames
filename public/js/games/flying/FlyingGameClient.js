@@ -83,7 +83,7 @@ export class FlyingGameClient {
   initWithState(state) {
     this.state = state;
     this.canvas.addEventListener("click", this._onClick);
-    this._unbindResize = onCanvasResize(() => this.render());
+    this._unbindResize = onCanvasResize(() => this.render(), this.canvas);
     this.render();
   }
 

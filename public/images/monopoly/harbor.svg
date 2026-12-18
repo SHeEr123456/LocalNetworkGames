@@ -1,0 +1,260 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000">
+  <title>鹭岛晚渡</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#091c35"/><stop offset=".3" stop-color="#164568"/>
+      <stop offset=".54" stop-color="#547e98"/><stop offset=".75" stop-color="#e18b79"/>
+      <stop offset=".93" stop-color="#ffc378"/><stop offset="1" stop-color="#f59756"/>
+    </linearGradient>
+    <radialGradient id="dusk">
+      <stop stop-color="#fff098"/><stop offset=".24" stop-color="#ffb24f" stop-opacity=".95"/>
+      <stop offset=".58" stop-color="#ffc977" stop-opacity=".35"/><stop offset="1" stop-color="#ffae52" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fffedf"/><stop offset="1" stop-color="#ffe395"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#608c9d"/><stop offset=".09" stop-color="#28708a"/>
+      <stop offset=".24" stop-color="#13516a"/><stop offset=".47" stop-color="#103049"/>
+      <stop offset="1" stop-color="#081729"/>
+    </linearGradient>
+    <linearGradient id="glimmer" x2="0" y2="1">
+      <stop stop-color="#ffeeb6"/><stop offset=".28" stop-color="#ffbb60"/>
+      <stop offset=".68" stop-color="#f8a870" stop-opacity=".36"/><stop offset="1" stop-color="#db7866" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#f5c0a7" stop-opacity=".04"/><stop offset=".88" stop-color="#ffbb93" stop-opacity=".74"/>
+      <stop offset="1" stop-color="#ffe2b0" stop-opacity=".82"/>
+    </linearGradient>
+    <linearGradient id="stone" x2="0" y2="1">
+      <stop stop-color="#fff3bf"/><stop offset="1" stop-color="#d58356"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="1" y2=".22">
+      <stop stop-color="#eeb583"/><stop offset=".13" stop-color="#818398"/>
+      <stop offset=".45" stop-color="#356880"/><stop offset="1" stop-color="#152c4b"/>
+    </linearGradient>
+    <linearGradient id="pane" x2="1" y2=".13">
+      <stop stop-color="#3c718d"/><stop offset=".5" stop-color="#173755"/><stop offset="1" stop-color="#091d37"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#fff4bf" stop-opacity=".65"/><stop offset="1" stop-color="#fff3bf" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lamp">
+      <stop stop-color="#fffdde"/><stop offset=".18" stop-color="#ffbe53"/><stop offset="1" stop-color="#fc913e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="edge">
+      <stop offset=".62" stop-color="#051123" stop-opacity="0"/><stop offset="1" stop-color="#071124" stop-opacity=".58"/>
+    </radialGradient>
+    <pattern id="lit" width="48" height="36" patternUnits="userSpaceOnUse">
+      <path fill="#ffcc74" d="M1 1h3v4H1zm11 0h7v4h-7zm14 0h3v4h-3zM7 9h3v3H7zm18 7h8v4h-8zm-24 8h8v4H1zm34 1h3v3h-3zm7-14h3v4h-3z"/>
+      <path fill="#91d6dc" d="M20 8h4v4h-4zM7 17h6v3H7zm30-15h4v2h-4zm5 29h4v3h-4zm-24-6h3v4h-3z"/>
+    </pattern>
+    <pattern id="ribs" width="98" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-5)">
+      <path stroke="#7ec4da" stroke-width="1.7" opacity=".6" d="M0 1H98"/>
+      <path stroke="#0c2542" stroke-width="1.5" d="M0 4H98"/>
+    </pattern>
+    <pattern id="waves" width="263" height="51" patternUnits="userSpaceOnUse">
+      <path fill="#96d4de" opacity=".32" d="M0 1l48 1-22 2zm64 5 55-2-26 4zm74 4 97-2-36 4zM17 23l86-3-22 4zm82 6 50-3-33 4zm97-7 67 2-25 2zM12 40h34L7 42zm67 5 68-3-42 5zm90-4 71-4-43 6z"/>
+      <path stroke="#0e344d" stroke-width="2" opacity=".4" d="M20 11h44m75 7h58M23 33h45m70 0h17m88 2h20"/>
+    </pattern>
+    <pattern id="lights" width="41" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="5" r="2.7" fill="#fff0af"/><circle cx="15" cy="5" r="1.6" fill="#ffba68"/>
+      <circle cx="22" cy="5" r="1.6" fill="#ffba68"/><circle cx="35" cy="5" r="2.2" fill="#fff0af"/>
+    </pattern>
+    <pattern id="stars" width="357" height="173" patternUnits="userSpaceOnUse">
+      <path fill="#d7e5ee" d="M21 65h2v2h-2zm27 61h1v1h-1zm19-12h3v2h-3zm43-95h2v2h-2zm15 63h2v2h-2zm38-34h1v1h-1zm48-26h2v2h-2zm68 111h2v2h-2zm-62-42h3v2h-3zm84-61h1v1h-1zm-37 42h2v2h-2zm67 34h2v2h-2zm-157 45h2v2h-2z"/>
+    </pattern>
+    <path id="spark" d="M0-11 1.7-2 9 0 1.7 2 0 11-1.7 2-9 0-1.7-2Z" fill="#ffe4a2"/>
+    <path id="egret" d="M-34-12Q-13-13 0 0Q11-16 34-18Q11-12 2 5L-2 4Q-17-10-34-12" fill="#fff7cf"/>
+    <g id="litwindow">
+      <path d="M0 0v-11a5 5 0 0 1 10 0V0Z" fill="#673e47"/>
+      <path d="M2 0v-10a3 3 0 1 1 6 0V0Z" fill="#ffdf91"/>
+    </g>
+    <g id="villa">
+      <path d="M0 0v-44l30-18 38 21V0Z" fill="url(#stone)"/>
+      <path d="M0 0v-42l28-20v62Z" fill="#905253"/>
+      <path d="M-6-39l33-27h22l29 26-50-10Z" fill="#c45643"/>
+      <path d="M-6-39l33-27 30 26-30-20Z" fill="#ffb964"/>
+      <path d="M-4-36h75v4H-4zm0 21h73v3H-4z" fill="#783848"/>
+      <use xlink:href="#litwindow" x="6" y="-17"/><use xlink:href="#litwindow" x="33" y="-17"/>
+      <use xlink:href="#litwindow" x="49" y="-17"/><path stroke="#5c3f4a" stroke-width="6" d="M9 0v-10m12 0V0m15 0v-10m16 0V0"/>
+    </g>
+    <g id="roof">
+      <path fill="#622e3c" d="M0 0v-18h85V0Z"/><path fill="#fdb974" d="M-3-22h90v5H-3z"/>
+      <path d="M3-3v-10m10 0v10m10 0v-10m10 0v10m10 0v-10m10 0v10m10 0v-10m10 0v10m9 0v-10" stroke="#ffd479" stroke-width="4"/>
+    </g>
+    <g id="scrape">
+      <path fill="#26455e" d="M0 0v-74h6v-4h14v-6h2v6h6v4h5V0Z"/>
+      <path fill="#122a45" d="M23-74h10V0H23Z"/><path d="M0 0v-74h33V0Z" fill="url(#lit)" opacity=".78"/>
+      <path d="M0 0v-74h22" fill="none" stroke="#e0956f" stroke-width="2"/>
+    </g>
+    <path id="horizon" d="M0 0v-20h12v-16h9v9h12v-24h8v42h10v-23h18v6h9v-30h13v47h7v-29h10v11h15v-5h8v-12h8v9h5v-24h11v11h6v9h4v13h8v-8h13v13h13v-17h8v-12h8v32h14v-19h13v19h6v-6h9v-16h16v30h9v-18h15v-18h8v46Z"/>
+    <g id="spire">
+      <path d="M0 0v-47h6v-41h2v-30h6v30h2v41h6V0Z" fill="#102d49"/>
+      <path d="M-2-32h26v6H-2zm7-41h11v4H5z" fill="#ffd58b"/>
+    </g>
+    <path id="tower" d="M0 0Q-8-128 27-255Q105-177 116 0Z"/>
+    <g id="sail">
+      <use xlink:href="#tower" fill="url(#glass)" stroke="#f9bf85" stroke-width="3"/>
+      <path fill="url(#pane)" d="M27-255Q75-156 49 0h67Q105-177 27-255"/>
+      <use xlink:href="#tower" fill="url(#ribs)"/>
+      <use xlink:href="#tower" fill="url(#lit)" opacity=".52"/>
+      <path fill="none" stroke="#ffbe7e" stroke-width="2.4" d="M0 0Q-8-128 27-255Q75-156 49 0"/>
+      <path fill="none" stroke="#9cdbe8" stroke-width="2" d="M27-255Q105-177 116 0M30-249Q86-145 76 0"/>
+      <path fill="none" stroke="#bee4f0" stroke-width="1.3" opacity=".8" d="M27-251Q2-128 18 0m17 0q2-161-8-251M97 0Q92-154 27-251"/>
+      <path stroke="#ffd299" stroke-width="2.5" d="M2-85l99-9M3-91l97-10m-83-110 32-9"/>
+      <circle cx="27" cy="-255" r="12" fill="url(#lamp)"/>
+    </g>
+    <g id="lampPost">
+      <path d="M0 0v-18h7" stroke="#142745" fill="none" stroke-width="2"/>
+      <circle cx="7" cy="-17" r="11" fill="url(#lamp)"/><circle cx="7" cy="-17" r="2" fill="#ffe7ae"/>
+    </g>
+    <g id="palm" fill="#081e32">
+      <path d="M0 0q-3-59-25-90Q2-62 9 0Z"/>
+      <path d="M-23-84q-34-1-37 30-2-36 28-39-22-8-43 2 26-21 48-8-10-19-32-16 22-10 38 13 11-26 35-16-20 1-25 19 27-17 44 10-18-15-42-2 35-6 34 28-9-24-35-21 12 12 6 29-2-22-19-29Z"/>
+    </g>
+  </defs>
+
+  <!-- 薄暮与云海 -->
+  <path fill="url(#sky)" d="M0 0h1000v440H0z"/>
+  <path fill="url(#stars)" opacity=".75" d="M0 0h1000v235H0z"/>
+  <ellipse cx="501" cy="367" rx="386" ry="230" fill="url(#dusk)"/>
+  <g fill="url(#haze)">
+    <path d="M-50 141q48-25 95 1 46-4 69 24 25-9 58 20 56-1 77 24l107 13-159-6-78-13-169-4Z"/>
+    <path d="M-56 207q63-15 109 13 63-5 119 31 79-11 149 21l155 11-202 3-100-10-230-10Z"/>
+    <path d="M1030 110q-76-4-118 28-49-4-84 30-63-2-102 28l-123 14 162-3 115-17 150-4Z"/>
+    <path d="M1030 206q-87 2-156 38-51-21-116 8-29-7-89 17l-116 14 154-2 194-8 129 4Z"/>
+  </g>
+  <path fill="#ffd09a" opacity=".66" d="M0 213l102 7 37 6-139-7zm193 21 72-1 40 6-67-1zm87 70 93-7 103 9-91-2zm358-83 78-7 139-2-116 5zm162 9 161-23 77 1-183 22zm-287 80 122-9 69 1-46 3zM31 296l166 9 61 11-139-13z"/>
+  <circle cx="502" cy="343" r="67" fill="url(#sun)"/>
+  <circle cx="502" cy="343" r="76" fill="none" stroke="#fff1b3" stroke-width="1.5" opacity=".55"/>
+  <path d="M366 342h136l-56 5h-57zm102 17h154l-45 5h-74zm23-38h125l-61 3h-49z" fill="#ffd486" opacity=".82"/>
+  <g opacity=".94">
+    <use xlink:href="#spark" transform="translate(152 68) scale(.84)"/>
+    <use xlink:href="#spark" transform="translate(309 142) scale(.42)"/>
+    <use xlink:href="#spark" transform="translate(764 79) scale(.65)"/>
+    <use xlink:href="#spark" transform="translate(931 130) scale(.45)"/>
+    <use xlink:href="#spark" transform="translate(113 192) scale(.5)"/>
+    <use xlink:href="#egret" transform="translate(290 224) rotate(7) scale(.83)"/>
+    <use xlink:href="#egret" transform="translate(346 207) rotate(-8) scale(.44)"/>
+    <use xlink:href="#egret" transform="translate(374 243) rotate(11) scale(.32)"/>
+    <use xlink:href="#egret" transform="translate(224 204) rotate(-17) scale(.3)"/>
+    <use xlink:href="#egret" transform="translate(619 266) rotate(-14) scale(.48)"/>
+    <use xlink:href="#egret" transform="translate(662 240) rotate(4) scale(.3)"/>
+  </g>
+  <!-- 远山与海沧大桥 -->
+  <path fill="#b66f63" opacity=".8" d="M0 399V249l128 38 49 30 40-6 56 18 29 17 40 8 32 12 31-2 32 8 43 19 68-8 49-18 19 2 40-26 54-17 26-43 38 7 87-62 69 40 80-60v216H0Z"/>
+  <path fill="#75586a" d="M0 415V292l80-20 82 46 59 5 23 21 65 21 36 8 28 8 35-4 50 15 81 3 48-20 43-4 25-24 50-16 37-26 52-12 27 15 94-50 85 42v115Z"/>
+  <g fill="#484c66">
+    <use xlink:href="#horizon" transform="translate(253 417) scale(.76 .65)"/>
+    <use xlink:href="#horizon" transform="translate(482 417) scale(.84 .84)"/>
+    <use xlink:href="#horizon" x="716" y="414"/>
+  </g>
+  <path fill="#fcad65" d="M170 412h641v10H170z"/>
+  <g stroke="#243c56" fill="none">
+    <path stroke-width="5" d="M339 422V302h10v120m214 2v-93h7v93"/>
+    <path stroke-width="2" d="M343 302Q293 360 188 372M345 303Q458 443 566 333Q599 379 691 391"/>
+    <path stroke-width="1.8" d="M216 367v14m16-18v18m16-22v23m16-29v30m16-37v37m16-45v46m16-57v57m16-66v67m34-62v63m15-49v50m16-37v37m16-25v26m16-18v19m16-13v13m16-10v10m16-10v11m16-11v11m16-16v16m16-23v24m16-32v33m16-47v47m30-42v43m16-29v29m16-20v20m16-14v14"/>
+    <path stroke-width="9" d="M131 377Q348 378 732 404"/>
+    <path stroke="#ffbd6f" stroke-width="2" d="M131 373Q348 374 732 400M340 412V305m225 117v-90"/>
+    <path stroke="#ffe9a3" stroke-width="3.2" stroke-dasharray="2 9" d="M131 373Q348 374 732 400"/>
+  </g>
+  <circle cx="344" cy="301" r="13" fill="url(#lamp)"/><circle cx="566" cy="332" r="9" fill="url(#lamp)"/>
+  <path fill="#1d3a52" d="M0 409l216-4 94 5 163 6 161-8 333-16 33 5v43H0Z"/>
+  <path fill="url(#lights)" d="M0 414h1000v9H0z"/>
+  <!-- 水面 -->
+  <path fill="url(#sea)" d="M0 424h1000v576H0z"/>
+  <path fill="#0a2841" opacity=".78" d="M0 444l291-13 90 20-155 6 87 8-80 8 21 4-103 12 54 6-106 10 57 9-126 16 20 10-50 19zm1000-25H607l144 22-68 9 62 8-53 7 145 8-105 21 96 16-55 16 100 19-58 8 185 37z"/>
+  <path fill="url(#glimmer)" d="M433 424h129l48 5-48 3 18 5-29 2 40 3-50 6 68 4-79 3 47 6-34 4 61 4-84 6 30 4-43 3 75 7-56 6 96 6-83 5 12 5-40 4 94 6-113 12 70 10-33 8 71 7-143 15 49 10-14 7 132 21-110 11-76-6 23-12-63-4 39-4-64-9 92-7-56-6 55-10-92-5 47-7-51-7 95-6-71-10 50-6-84-7 92-7-42-6 54-3-85-8 52-3-25-7 51-2-71-9 56-4-22-6 55-3-75-5 23-4-29-6 52-3-82-6z"/>
+  <path fill="#fff5c7" d="M435 426h110l-48 3zm40 9h95l-67 4zm-62 11h136l-71 3zm66 10h100l-74 3zm-42 9h70l-27 4zm25 16h62l-33 3zm-18 13h43l-22 4zm42 11h59l-32 4zm-3 19h58l-31 4z"/>
+  <path fill="#fca566" opacity=".7" d="M672 430h29l-12 8 4 10-25 3 10-8zm57 2h12l-6 12 9 6-4 6-17 6 6-11-5-7zm54 1h42l-22 7 18 6-33 4 22 10-44 3 12-8-2-8 16-3zm84-4h20l-5 17 22 4-35 5 13 5-25 19 6-12-9-11 18-5zm59 17h32l-18 8 6 6-14 7 20 5-47 7 23-12-12-9zM121 467h84l-40 6 18 8-55 2 27-9zm91-9h18l-7 15-26 4 9-12zm41-11h36l-18 10 14 4-40 4 20-10Z"/>
+  <path fill="url(#waves)" opacity=".83" d="M0 425h1000v223H0z"/>
+  <path fill="url(#waves)" opacity=".25" d="M0 648h1000v263H0z"/>
+  <!-- 沙坡尾天际线，双帆 -->
+  <use xlink:href="#scrape" transform="translate(612 416) scale(.72 .85)"/>
+  <use xlink:href="#scrape" transform="translate(640 416) scale(1 1.2)"/>
+  <use xlink:href="#scrape" transform="translate(680 416) scale(.88 1.5)"/>
+  <use xlink:href="#scrape" transform="translate(902 416) scale(1 2.08)"/>
+  <use xlink:href="#scrape" transform="translate(935 414) scale(1.2 1.5)"/>
+  <use xlink:href="#scrape" transform="translate(968 418) scale(1 2.45)"/>
+  <use xlink:href="#sail" transform="translate(793 411) scale(.92 1.07)"/>
+  <use xlink:href="#sail" transform="translate(687 412) scale(.98 .88)"/>
+  <use xlink:href="#scrape" transform="translate(664 418) scale(.66 .7)"/>
+  <use xlink:href="#scrape" transform="translate(747 418) scale(1.33 .71)"/>
+  <use xlink:href="#scrape" transform="translate(801 418) scale(.95 .94)"/>
+  <use xlink:href="#scrape" transform="translate(841 418) scale(1.7 .55)"/>
+  <use xlink:href="#scrape" transform="translate(889 418) scale(.86 1.29)"/>
+  <use xlink:href="#horizon" x="699" y="425" fill="#0e2e46"/>
+  <use xlink:href="#horizon" x="699" y="425" fill="url(#lit)"/>
+  <path d="M596 414h82l40-9h141l68 5h73v27l-74-3-93-8H629Z" fill="#102b42"/>
+  <path stroke="#ffbe6c" stroke-width="3" fill="none" d="M604 416h75l37-6h143l141 7"/>
+  <path fill="url(#lights)" d="M646 414h282v8H646z"/>
+  <use xlink:href="#lampPost" x="693" y="418"/><use xlink:href="#lampPost" x="729" y="416"/>
+  <use xlink:href="#lampPost" x="756" y="415"/><use xlink:href="#lampPost" x="860" y="415"/>
+  <use xlink:href="#lampPost" x="928" y="420"/><use xlink:href="#lampPost" x="970" y="421"/>
+  <!-- 鼓浪屿红瓦洋楼 -->
+  <path fill="#254958" d="M0 341q59-41 98-20 45-23 64 6 54-13 82 45 58-16 86 29 15-1 36 31H0Z"/>
+  <use xlink:href="#villa" transform="translate(220 409) scale(.88)"/>
+  <use xlink:href="#villa" transform="translate(41 399) scale(.83)"/>
+  <g transform="translate(126 361)">
+    <path d="M0 0v-42h82V0Z" fill="url(#stone)"/>
+    <path d="M0 0v-42h23V0Z" fill="#8f5360"/>
+    <path d="M-8-42l20-14h55l22 14Z" fill="#e26d43"/>
+    <path d="M10-54Q9-78 36-83l5-13 4 13Q73-78 71-54Z" fill="#a73d38"/>
+    <path d="M41-85q28 7 28 30H43Z" fill="#ef8450"/>
+    <path d="M10-55q-1-24 31-30m1 1q-17 9-15 29m14-30q15 8 15 30m-15 0v-49M6-54h70M-6-41h94" stroke="#ffd786" fill="none" stroke-width="2.8"/>
+    <use xlink:href="#roof" x="-1" y="-16"/>
+    <use xlink:href="#roof" x="-1" y="6"/>
+  </g>
+  <path fill="#162d3e" d="M0 366q20-10 31 7 28-30 51-5 12-18 28-7 24-17 35 7 34-13 55 10 12-35 46-7 50-1 67 32 41-8 70 33H0Z"/>
+  <use xlink:href="#villa" transform="translate(174 433) scale(1.03)"/>
+  <use xlink:href="#villa" transform="translate(262 427) scale(.68)"/>
+  <use xlink:href="#villa" transform="translate(91 440) scale(1.2)"/>
+  <path fill="#0b2b3e" d="M0 435h100q13-28 47-13 14-20 32-3 28-11 44 2 42-19 57 2l46-4 55 16-167 10-147 31H0Z"/>
+  <path fill="#f8bf76" d="M113 438l169-9 93 7-164 1-69 11-76 7Z"/>
+  <use xlink:href="#lampPost" x="150" y="441"/><use xlink:href="#lampPost" x="214" y="437"/>
+  <use xlink:href="#lampPost" x="282" y="435"/><use xlink:href="#lampPost" x="327" y="434"/>
+  <g transform="translate(80 444)">
+    <path fill="url(#beam)" d="M0-133l273-40v58L0-127Z"/>
+    <path d="M-23 0L-9-118H9L23 0Z" fill="url(#stone)"/>
+    <path d="M-18-41l4-39h28l4 39ZM-9-134H9v26H-9Z" fill="#ca5039"/>
+    <path d="M-23 0L-9-118H1L-3 0Z" fill="#542f43" opacity=".58"/>
+    <path d="M-14-141 0-151l14 10Zm-4 25v-7h36v7zm-8 116v-13h52V0Z" fill="#462f40"/>
+    <path d="M-9-121v-19H9v19" fill="#fffac5" stroke="#623842" stroke-width="3"/>
+    <circle cy="-131" r="32" fill="url(#lamp)"/><use xlink:href="#spark" y="-132"/>
+    <path d="M0-161v15M-1-94v11m2 19v9m1 20v12" stroke="#2c2a3d" stroke-width="4"/>
+  </g>
+  <path fill="#0a2538" d="M0 408q34-20 61 9 43 1 70 28l75 12-70 9-136 22Z"/>
+  <!-- 晚班轮渡与归帆 -->
+  <g transform="translate(300 495) rotate(-3)">
+    <path d="M-32 6q-101 1-184 14l155-7-28 8L91 7Z" fill="#85bdc9"/>
+    <path fill="#e8f1dd" d="M-34 3v-32h12v-12h47l7 13h11l6 30Z"/>
+    <path d="M-38-26h84v5h-84zm7 10h78v8h-78zm18-22h34v7h-34z" fill="#203650"/>
+    <path d="M-33-13h75" stroke="#feca70" stroke-width="5" stroke-dasharray="6 4"/>
+    <path d="M-50-5H8l58-6L51 7h-92Z" fill="#0d2c42"/>
+    <path d="M-47-3H7l55-5" stroke="#fda859" stroke-width="3"/>
+    <path d="M8-41v-26" stroke="#29364a" stroke-width="2"/>
+    <path d="M7-65l-21 3 21 6Z" fill="#ed633c"/>
+    <path d="M32 8L100 2l-28 8-122 3Z" fill="#90c7d5"/>
+  </g>
+  <g transform="translate(670 502)">
+    <path d="M-36 1h77l-12 9h-55Z" fill="#0e293c"/>
+    <path d="M0-67V0" stroke="#133249" stroke-width="2"/>
+    <path d="M-3-68Q-25-45-33-4h30Z" fill="#ffe6ad"/>
+    <path d="M4-54Q28-26 31-7L5-4Z" fill="#e6804b"/>
+    <path d="M0 10l88 4-99 1-41-5Z" fill="#9ccbd1"/>
+  </g>
+  <g opacity=".85">
+    <use xlink:href="#spark" transform="translate(421 477) scale(.58)"/>
+    <use xlink:href="#spark" transform="translate(469 514) scale(.8)"/>
+    <use xlink:href="#spark" transform="translate(771 487) scale(.5)"/>
+    <use xlink:href="#spark" transform="translate(174 541) scale(.65)"/>
+    <use xlink:href="#spark" transform="translate(339 572) scale(.5)"/>
+    <use xlink:href="#spark" transform="translate(747 588) scale(.87)"/>
+  </g>
+  <path fill="#0a1f32" d="M0 624l155 100 69 126 517-20 159-100 100-53v323H0Z"/>
+  <use xlink:href="#palm" transform="translate(40 868) scale(-2.8 2.8)"/>
+  <use xlink:href="#palm" transform="translate(943 903) scale(2.1 2.1)"/>
+  <use xlink:href="#palm" transform="translate(1048 919) scale(3.4 3.4)"/>
+  <path fill="url(#edge)" d="M0 0h1000v1000H0z"/>
+</svg>

@@ -1,0 +1,629 @@
+{
+  "errors": [],
+  "steps": [
+    {
+      "name": "fx-layer-geometry",
+      "cw": 695.3333740234375,
+      "ch": 695.3333740234375,
+      "fw": 695.3333740234375,
+      "fh": 695.3333740234375,
+      "same": true
+    },
+    {
+      "name": "roll-1",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "付\n      缴纳「个人所得税」¥200这笔钱进了银行"
+    },
+    {
+      "name": "roll-2",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「南普陀」售价 ¥140 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-3",
+      "moving": 2,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「中山路」售价 ¥100 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-4",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「杏林湾」售价 ¥200 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-5",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「厦门水务集团」售价 ¥150 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-6",
+      "moving": 2,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「白城沙滩」售价 ¥160 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-7",
+      "moving": 1,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「厦门双子塔」售价 ¥400 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-8",
+      "moving": 2,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-9",
+      "moving": 0,
+      "floats": 2,
+      "coins": 10,
+      "landing": true,
+      "banner": "租\n      「中山路」租金 ¥6红方 付给 蓝方"
+    },
+    {
+      "name": "roll-10",
+      "moving": 2,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「观音山」售价 ¥240 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-11",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「邮轮中心」售价 ¥200 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-12",
+      "moving": 2,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「厦门科技馆」售价 ¥280 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-13",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-14",
+      "moving": 2,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「嵩屿码头」售价 ¥200 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-15",
+      "moving": 2,
+      "floats": 2,
+      "coins": 0,
+      "landing": true,
+      "banner": "购\n      买下「嵩屿码头」支付 ¥200 · 现在归你"
+    },
+    {
+      "name": "roll-16",
+      "moving": 1,
+      "floats": 2,
+      "coins": 9,
+      "landing": true,
+      "banner": "租\n      「厦门科技馆」租金 ¥24红方 付给 蓝方"
+    },
+    {
+      "name": "roll-17",
+      "moving": 2,
+      "floats": 2,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「沙坡尾」售价 ¥120 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-18",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「椰风寨」售价 ¥300 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 1,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-19",
+      "moving": 2,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-20",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-21",
+      "moving": 2,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「湖里山炮台」售价 ¥220 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-22",
+      "moving": 0,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-23",
+      "moving": 2,
+      "floats": 3,
+      "coins": 10,
+      "landing": true,
+      "banner": "租\n      「椰风寨」租金 ¥26蓝方 付给 红方"
+    },
+    {
+      "name": "roll-24",
+      "moving": 0,
+      "floats": 2,
+      "coins": 9,
+      "landing": true,
+      "banner": "租\n      「沙坡尾」租金 ¥8红方 付给 蓝方"
+    },
+    {
+      "name": "roll-25",
+      "moving": 2,
+      "floats": 4,
+      "coins": 10,
+      "landing": true,
+      "banner": "租\n      「厦门双子塔」租金 ¥50蓝方 付给 红方"
+    },
+    {
+      "name": "roll-26",
+      "moving": 0,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-27",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": ""
+    },
+    {
+      "name": "roll-28",
+      "moving": 2,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「八市」售价 ¥100 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 2,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「中山路」盖起第 1 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「八市」盖起第 1 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「沙坡尾」盖起第 1 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「中山路」盖起第 2 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「八市」盖起第 2 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「沙坡尾」盖起第 2 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「中山路」盖起第 3 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「八市」盖起第 3 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「沙坡尾」盖起第 3 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「中山路」盖起第 4 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "roll-29",
+      "moving": 1,
+      "floats": 3,
+      "coins": 10,
+      "landing": true,
+      "banner": "租\n      「观音山」租金 ¥20红方 付给 蓝方"
+    },
+    {
+      "name": "roll-30",
+      "moving": 1,
+      "floats": 2,
+      "coins": 8,
+      "landing": true,
+      "banner": "地\n      可买下「环岛路」售价 ¥300 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 1,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-31",
+      "moving": 0,
+      "floats": 2,
+      "coins": 9,
+      "landing": true,
+      "banner": "租\n      「南普陀」租金 ¥10蓝方 付给 红方"
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「八市」盖起第 4 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "roll-32",
+      "moving": 2,
+      "floats": 2,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-33",
+      "moving": 1,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-34",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": ""
+    },
+    {
+      "name": "roll-35",
+      "moving": 2,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-36",
+      "moving": 1,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「鼓浪屿」售价 ¥60 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 2,
+        "rings": 2,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-37",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "购\n      买下「鼓浪屿」支付 ¥60 · 现在归你"
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「沙坡尾」盖起第 4 栋同组再盖一栋可继续提升租金",
+      "houses": 1
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「中山路」建成旅馆租金大幅提升",
+      "houses": 1
+    },
+    {
+      "name": "roll-38",
+      "moving": 2,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-39",
+      "moving": 0,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "地\n      可买下「厦门大学」售价 ¥140 · 在下方选择买入或放弃"
+    },
+    {
+      "name": "buy",
+      "fx": {
+        "banner": true,
+        "floats": 2,
+        "rings": 1,
+        "flash": true
+      }
+    },
+    {
+      "name": "roll-40",
+      "moving": 0,
+      "floats": 2,
+      "coins": 10,
+      "landing": true,
+      "banner": "租\n      「杏林湾」租金 ¥16蓝方 付给 红方"
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「八市」建成旅馆租金大幅提升",
+      "houses": 1
+    },
+    {
+      "name": "roll-41",
+      "moving": 2,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-42",
+      "moving": 0,
+      "floats": 0,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-43",
+      "moving": 2,
+      "floats": 2,
+      "coins": 10,
+      "landing": true,
+      "banner": "租\n      「嵩屿码头」租金 ¥25红方 付给 蓝方"
+    },
+    {
+      "name": "roll-44",
+      "moving": 0,
+      "floats": 2,
+      "coins": 9,
+      "landing": true,
+      "banner": "租\n      「椰风寨」租金 ¥26蓝方 付给 红方"
+    },
+    {
+      "name": "roll-45",
+      "moving": 2,
+      "floats": 2,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-46",
+      "moving": 0,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "build",
+      "banner": "建\n      「沙坡尾」建成旅馆租金大幅提升",
+      "houses": 1
+    },
+    {
+      "name": "roll-47",
+      "moving": 2,
+      "floats": 2,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "roll-48",
+      "moving": 0,
+      "floats": 1,
+      "coins": 0,
+      "landing": true,
+      "banner": "你\n      轮到你了点「掷骰子」开始这一回合"
+    },
+    {
+      "name": "rolls",
+      "count": 48
+    }
+  ]
+}

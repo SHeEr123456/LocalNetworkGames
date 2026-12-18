@@ -1,714 +1,467 @@
 /**
- * MonopolyGameClient：客户端「大富翁 · 厦门」
- * - 渲染 40 格环形棋盘（Canvas，11×11 网格，经典大富翁布局）
- * - 渲染骰子、操作按钮、玩家资金面板、我的地产面板、行动日志（DOM）
- * - 只上报意图，所有判定以服务端广播的权威状态为准
+ * 厦门大富翁房间控制器。操作区和棋盘是权威状态的两个独立视图。
+ * 先交付可操作的界面，移动、掷骰、金币等视觉反馈不参与任何决策。
  */
-
-import { fitCanvas, onCanvasResize } from "../../core/canvasFit.js";
-
-const CELL = 80;
-const BOARD_PX = CELL * 11; // 880
-
-const PLAYER_HEX = {
-  red: "#F87171",
-  blue: "#60A5FA",
-  green: "#4ADE80",
-  yellow: "#FBBF24",
-};
-
-const PLAYER_NAMES = {
-  red: "红方",
-  blue: "蓝方",
-  green: "绿方",
-  yellow: "黄方",
-};
-
-/** 侧边格竖排用的简称（避免字号过小） */
-const SHORT_NAME = {
-  厦门国际会展中心: "会展中心",
-  方特梦幻王国: "方特",
-  灵玲马戏城: "马戏城",
-  厦门科技馆: "科技馆",
-  国家电网厦门: "电网",
-  厦门水务集团: "水务",
-  湖里山炮台: "炮台",
-  白城沙滩: "白城",
-  集美学村: "学村",
-  五通灯塔: "灯塔",
-};
-
-const CORNER_LABEL = {
-  0: { big: "起", sub: "经过领 ¥200" },
-  10: { big: "蔚", sub: "华蔚加班中" },
-  20: { big: "停", sub: "免费停车" },
-  30: { big: "班", sub: "去华蔚加班" },
-};
-
-/** 棋盘索引 → 11×11 网格坐标（经典大富翁：0 在右下角，逆时针） */
-function gridOf(index) {
-  if (index === 0) return [10, 10];
-  if (index < 10) return [10, 10 - index];
-  if (index === 10) return [10, 0];
-  if (index < 20) return [10 - (index - 10), 0];
-  if (index === 20) return [0, 0];
-  if (index < 30) return [0, index - 20];
-  if (index === 30) return [0, 10];
-  return [index - 30, 10];
-}
-
-function wrapText(text, perLine) {
-  const lines = [];
-  for (let i = 0; i < text.length; i += perLine) lines.push(text.slice(i, i + perLine));
-  return lines;
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.arcTo(x + w, y, x + w, y + r, r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
-  ctx.lineTo(x + r, y + h);
-  ctx.arcTo(x, y + h, x, y + h - r, r);
-  ctx.lineTo(x, y + r);
-  ctx.arcTo(x, y, x + r, y, r);
-  ctx.closePath();
-}
+import { sfx } from "../../core/sfx.js";
+import { showToast } from "../../core/toast.js";
+import { HarborBoard } from "./HarborBoard.js";
+import { icon } from "./islandArt.js";
+import { actors, canBus, escape, focusIndex, fullName, modeName, yuan } from "./islandState.js";
+import * as panels from "./islandPanels.js";
+import { turnDock } from "./turnDock.js";
 
 export class MonopolyGameClient {
-  constructor({ app, canvas, barEl, actionsEl, playersEl, ownEl, logEl }) {
+  constructor({ app, root }) {
     this.app = app;
-    this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
-    this.barEl = barEl;
-    this.actionsEl = actionsEl;
-    this.playersEl = playersEl;
-    this.ownEl = ownEl;
-    this.logEl = logEl;
-
+    this.root = root;
+    this.el = (id) => root.querySelector(`#${id}`);
+    this.grid = this.el("roomGrid");
+    this.dock = this.el("monoDock");
+    this.actionsEl = this.el("monopolyActions");
+    this.clock = this.el("monoClock");
+    this.sheet = this.el("monoSheet");
+    this.chat = this.el("chatPanel");
+    this.board = new HarborBoard(root);
+    this.events = new AbortController();
+    this.offline = new Set();
+    this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    this.animate = true;
+    try { this.animate = localStorage.getItem("lng_mono_motion") !== "off"; } catch { /* 隐私模式 */ }
     this.state = null;
-    this._onActionClick = (e) => this._handleActionClick(e);
-    this._unbindResize = null;
+    this.pending = null;
   }
 
-  /* ==================== 生命周期 ==================== */
-
   initWithState(state) {
-    this.state = state;
-    this.actionsEl.addEventListener("click", this._onActionClick);
-    this.ownEl.addEventListener("click", this._onActionClick);
-    this._unbindResize = onCanvasResize(() => this.render());
-    this.render();
-    this.app.updatePlayerInfo();
+    const options = { signal: this.events.signal };
+    this.el("monoLogPanel").append(this.chat);
+    this.root.addEventListener("click", (e) => this.onClick(e), options);
+    this.actionsEl.addEventListener("input", (e) => {
+      if (e.target.id === "monoStake") this.updateStake();
+    }, options);
+    document.addEventListener("keydown", (e) => this.shortcut(e), options);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.board.stop();
+      else if (this.app.socket?.readyState === WebSocket.OPEN) this.app.send({ type: "monopoly_sync" });
+      else this.reconnect();
+      this.tick();
+    }, options);
+    this.reduced.addEventListener("change", () => this.syncMotion(), options);
+    this.sheet.addEventListener("click", (e) => {
+      if (e.target === this.sheet) this.sheet.close();
+    }, options);
+    this.syncMotion();
+    this.interval = setInterval(() => this.tick(), 250);
+    this.reset(state);
+  }
+
+  reset(state) {
+    this.state = null;
+    this.sheet.close();
+    this.setTab("side", "table");
+    this.setTab("news", "log");
+    this.setTab("book", "deeds");
+    this.el("monoTools").innerHTML = panels.tools(this.app);
+    this.board.init(state);
+    this.onMonopolyState(state);
   }
 
   destroy() {
-    this.actionsEl.removeEventListener("click", this._onActionClick);
-    this.ownEl.removeEventListener("click", this._onActionClick);
-    this._unbindResize?.();
-    this._unbindResize = null;
+    this.clearPending();
+    this.events.abort();
+    this.sheet.close();
+    this.sheet.replaceChildren();
+    delete this.grid.dataset.side;
+    delete this.grid.dataset.phase;
+    this.root.classList.remove("m-still");
+    this.chat.hidden = false;
+    this.el("historyPanel").before(this.chat);
+    clearInterval(this.interval);
+    this.board.destroy();
   }
 
-  onMonopolyState(state) {
-    if (!state) return;
-    this.state = state;
-    this.render();
-    this.app.updatePlayerInfo();
+  syncMotion() {
+    this.motion = this.animate && !this.reduced.matches;
+    this.root.classList.toggle("m-still", !this.motion);
+    if (!this.motion) this.board.stop();
+  }
 
-    if (state.gameOver) {
-      const winner = state.winner;
-      this.app.addChatMessage(
-        "系统",
-        winner ? `${PLAYER_NAMES[winner] || winner}成为最后的赢家！` : "牌局结束",
-        true,
-      );
+  onGameRestarted({ gameState }) {
+    this.reset(gameState);
+    showToast("已重新开局", "success");
+  }
+
+  onGameOver() {
+    this.onMonopolyState({ ...this.state, gameOver: true });
+  }
+
+  onServerError() {
+    // 壳层统一提示错误，这里只撤销等待状态，保留正在编辑的输入框。
+    this.clearPending();
+  }
+
+  onConnectionLost() {
+    this.disconnected = true;
+    this.buttons = null;
+    this.clearPending();
+    this.board.stop();
+    this.sheet.close();
+    this.deadline = null;
+    this.tick();
+    this.el("monopolyBar").textContent = "正在恢复连接";
+    this.el("monoEvent").textContent = "恢复后会同步当前回合，不会自动重复上一步";
+    this.actionsEl.innerHTML = '<button type="button" class="m-btn" data-ui="reconnect">立即重连</button>';
+  }
+
+  reconnect() {
+    if (this.app.socket?.readyState >= WebSocket.CLOSING && !this.app.manualClose) {
+      if (!this.disconnected) this.onConnectionLost();
+      this.app.connect(this.app.serverUrl);
     }
   }
 
-  onGameRestarted(data) {
-    this.state = data.gameState;
-    this.render();
-    this.app.updatePlayerInfo();
+  onPresence(id, online) {
+    if (online) this.offline.delete(id);
+    else this.offline.add(id);
+    this.el("monopolyPlayers").innerHTML = panels.ranking(this.state, this.me(), null, this.offline);
   }
 
-  onGameOver(data) {
-    if (!this.state) return;
-    this.state.gameOver = true;
-    this.state.winner = data.winner || null;
-    this.render();
-    this.app.updatePlayerInfo();
-    if (data.message) this.app.addChatMessage("系统", data.message, true);
+  onChat() {
+    if (this.chat.hidden) this.root.querySelector('[data-news="chat"]').classList.add("unread");
   }
 
-  /* ==================== 对外动作 ==================== */
+  myId() { return this.app.clientId; }
+  me() { return this.state.players[this.myId()]; }
+  currentPlayer() { return this.state.players[this.state.order[this.state.currentIndex]]; }
+  isMyTurn() { return actors(this.state).includes(this.myId()); }
+  canRoll() { return this.isMyTurn() && this.state.phase === "WAITING_ROLL"; }
+  hasRolled() { return this.isMyTurn() && this.state.phase === "DECIDING" && !this.state.pendingBuy && !this.state.pendingUpgrade; }
+
+  onMonopolyState(s) {
+    if (!s) return;
+    const prev = this.state;
+    const changed = !prev || prev.decision !== s.decision || prev.turn !== s.turn || prev.phase !== s.phase;
+    this.clearPending();
+    this.state = s;
+    this.deadline = s.deadlineAt ? Date.now() + s.deadlineAt - s.serverTime : null;
+    const me = this.me();
+    if (!me) return;
+    if (changed) {
+      this.bus = false;
+      // 别人连续操作时保留正在查阅的地契；轮到自己决策再回到相关地块。
+      const reading = this.sheet.open && this.sheet.dataset.kind === "deed";
+      if (!prev || (!reading && (!this.inspected || this.isMyTurn()))) {
+        this.selected = focusIndex(s);
+        this.inspected = false;
+      }
+      this.buttons = null;
+      if (this.sheet.dataset.kind === "trade") this.sheet.close();
+    }
+
+    this.renderDock();
+    this.app.updatePlayerInfo();
+    this.el("monoCompact").innerHTML = panels.compact(s, me);
+    this.el("monoVoyage").innerHTML = panels.voyage(s, me);
+    this.el("monopolyPlayers").innerHTML = panels.ranking(s, me, prev, this.offline);
+    this.el("monoSummary").innerHTML = panels.wallet(s, me, prev);
+    this.el("monoDeed").innerHTML = panels.deed(s, me, this.selected);
+    this.renderBook();
+    if (s.logSeq !== prev?.logSeq) {
+      const log = this.el("monopolyLog");
+      const atStart = !prev || log.scrollTop < 12;
+      const before = log.scrollHeight;
+      log.innerHTML = panels.news(s);
+      log.scrollTop = atStart ? 0 : log.scrollTop + log.scrollHeight - before;
+    }
+    if (s.gameOver && !prev?.gameOver) {
+      this.showResult();
+      if (prev) sfx.play(!s.winner || s.winner === me.color ? "win" : "lose");
+    } else {
+      if (this.sheet.open) this.refreshSheet();
+      if (prev && this.isMyTurn() && !actors(prev).includes(me.id)) sfx.play("turn");
+    }
+    this.board.update(s, prev, this.selected, this.bus, this.motion && !document.hidden);
+  }
+
+  renderDock() {
+    const s = this.state;
+    const result = turnDock(s, this.me(), this.bus);
+    this.el("monopolyBar").textContent = result.title;
+    this.el("monoEvent").textContent = result.note || "";
+    this.dock.classList.toggle("idle", !result.buttons);
+    this.dock.classList.toggle("mine", this.isMyTurn());
+    this.grid.dataset.phase = s.phase;
+    const html = result.buttons || "";
+    // 一家表态、另一家抵押、重复广播均不应重置我的下注或竞价。
+    if (this.buttons !== html) {
+      const bid = this.buttons && this.el("monoBid");
+      const value = bid?.value;
+      const focused = bid && document.activeElement === bid;
+      this.actionsEl.innerHTML = html;
+      this.buttons = html;
+      if (value != null && this.el("monoBid")) {
+        this.el("monoBid").value = value;
+        if (focused) this.el("monoBid").focus();
+      }
+      this.updateStake();
+    }
+    this.tick();
+  }
+
+  tick() {
+    this.clock.hidden = !this.deadline;
+    if (!this.deadline || document.hidden) return;
+    const left = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
+    const text = left ? `${left}s` : "结算中";
+    if (this.clock.textContent !== text) this.clock.textContent = text;
+    this.clock.classList.toggle("urgent", left <= 8);
+    if (Date.now() > this.deadline + 2500 && this.syncedDeadline !== this.state.deadlineAt) {
+      this.syncedDeadline = this.state.deadlineAt;
+      this.app.send({ type: "monopoly_sync" });
+    }
+  }
+
+  updateStake() {
+    const input = this.el("monoStake");
+    if (!input) return;
+    const amount = Math.min(this.state.pendingInteract.cap, Math.floor(this.me().cash * input.value / 100));
+    this.el("monoStakeLabel").textContent = `${input.value}% · ${yuan(amount)}`;
+  }
+
+  setTab(kind, value) {
+    this.root.querySelectorAll(`button[data-${kind}]`).forEach((el) =>
+      el.setAttribute("aria-pressed", String(el.dataset[kind] === value)));
+    if (kind === "side") this.grid.dataset.side = value;
+    if (kind === "news") {
+      this.chat.hidden = value !== "chat";
+      this.el("monopolyLog").hidden = !this.chat.hidden;
+      if (!this.chat.hidden || !this.state) this.root.querySelector('[data-news="chat"]').classList.remove("unread");
+      if (!this.chat.hidden) this.app.el.chatMessages.scrollTop = this.app.el.chatMessages.scrollHeight;
+    }
+    if (kind === "book") {
+      this.book = value;
+      this.el("monopolyOwn").scrollTop = 0;
+      if (this.state) this.renderBook();
+    }
+  }
+
+  renderBook() {
+    const s = this.state;
+    const p = this.me();
+    this.el("monoDeedCount").textContent = s.standings.find((row) => row.id === p.id).deeds;
+    this.el("monoBoostCount").textContent = p.effects.length;
+    this.el("monopolyOwn").innerHTML = this.book === "deeds" ? panels.holdings(s, p) : panels.benefits(s, p);
+  }
+
+  inspect(index) {
+    this.selected = index;
+    this.board.highlight(this.state, index, this.bus);
+    const html = panels.deed(this.state, this.me(), index);
+    this.el("monoDeed").innerHTML = html;
+    if (this.sheet.open || window.matchMedia("(max-width: 840px)").matches) {
+      this.showSheet("deed", "地块情报", html);
+    } else {
+      this.inspected = true;
+      this.setTab("side", "assets");
+    }
+  }
+
+  showSheet(kind, title, html) {
+    this.sheet.dataset.kind = kind;
+    this.sheet.innerHTML = `<div class="m-sheet-body">
+      <div class="m-between"><h2 id="monoSheetTitle">${escape(title)}</h2>
+        <button type="button" class="m-x" data-ui="close" aria-label="关闭">${icon("close")}</button></div>
+      <div id="monoSheetContent">${html}</div></div>`;
+    if (!this.sheet.open) this.sheet.showModal();
+    this.sheet.scrollTop = 0;
+  }
+
+  refreshSheet() {
+    const s = this.state;
+    const body = this.el("monoSheetContent");
+    const kind = this.sheet.dataset.kind;
+    if (kind === "deed") body.innerHTML = panels.deed(s, this.me(), this.selected);
+    if (kind === "profile") {
+      const player = s.players[this.profileId];
+      if (player) body.innerHTML = panels.profile(s, player, player.id === this.myId());
+      else this.sheet.close();
+    }
+  }
+
+  showProfile(id) {
+    this.profileId = id;
+    const player = this.state.players[id];
+    const own = id === this.myId();
+    this.showSheet("profile", own ? "我的资产" : "玩家档案", panels.profile(this.state, player, own));
+  }
+
+  showResult() {
+    this.showSheet("result", "环岛结算", panels.result(this.state, this.me()));
+  }
+
+  showSettings() {
+    const s = this.state;
+    const owner = s.hostId === this.myId();
+    this.showSheet("settings", "牌桌设置", `
+      <p class="m-explain">${modeName(s)} · ${s.turnSeconds ? "常规每步 " + s.turnSeconds + " 秒" : "回合不限时"} · 特殊阶段 25 秒</p>
+      <button class="m-option" type="button" data-ui="sound">游戏音效<b>${this.app.soundEnabled ? "开" : "关"}</b></button>
+      <button class="m-option" type="button" data-ui="animate" ${this.reduced.matches ? "disabled" : ""}>走棋与特效
+        <b>${this.reduced.matches ? "系统已减少动态效果" : this.animate ? "开" : "关"}</b></button>
+      <div class="m-sheet-actions">
+        ${s.gameStarted && !s.gameOver && !this.me().bankrupt ? '<button class="m-btn m-loss" type="button" data-ui="surrender">认输</button>' : ""}
+        ${owner || s.gameOver ? '<button class="m-btn" type="button" data-ui="restart">重新开始</button>' : ""}
+        <button class="m-btn" type="button" data-ui="leave">离开房间</button>
+      </div>`);
+  }
+
+  confirm(kind, title, detail, ok, run) {
+    this.confirmed = run;
+    this.showSheet(kind, title, `<p class="m-explain">${escape(detail)}</p>
+      <div class="m-sheet-actions"><button class="m-btn" type="button" data-ui="close">取消</button>
+        <button class="m-btn primary" type="button" data-ui="confirm">${escape(ok)}</button></div>`);
+  }
+
+  confirmLeave() {
+    if (!this.state.gameStarted || this.state.gameOver || this.me().bankrupt) return this.app.leaveToLobby();
+    this.confirm("leave", "离开房间？", "离开会放弃当前席位，名下的地契将回到银行。", "离开", () => this.app.leaveToLobby());
+  }
+
+  confirmTrade(action, cellIndex) {
+    const c = this.state.board[cellIndex];
+    const d = this.state.properties[cellIndex];
+    const [label, detail] = {
+      mortgage: ["抵押", `获得 ${yuan(d.mortgage)}，赎回需要 ${yuan(d.redeem)}。抵押期间不能收租或升级。`],
+      unmortgage: ["赎回", `支付 ${yuan(d.redeem)}，恢复收租。`],
+      sell_house: ["卖房", `降一级并收回 ${yuan(Math.floor(c.houseCost / 2))}，下次经过才能再次升级。`],
+    }[action];
+    this.confirm("trade", `${label} · ${fullName(c)}`, detail, label, () => this.sendAction({ action, cellIndex }));
+  }
+
+  async copyInvite() {
+    const code = this.app.shortRoomId(this.app.roomId);
+    const url = new URL(`${location.protocol}//${this.app.serverUrl}/`);
+    // localhost 在好友设备上指向好友自己，不能当作可访问的邀请链接。
+    const local = ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"].includes(url.hostname);
+    const address = local ? `房主电脑的局域网地址（端口 ${url.port || (url.protocol === "https:" ? 443 : 80)}）` : url.href;
+    const msg = `大富翁 · 厦门｜同一局域网内打开 ${address}，点「连接」加入房间 #${code}`;
+    try {
+      await navigator.clipboard.writeText(msg);
+      showToast(local ? `已复制房间 #${code}，请一并告知好友本机内网地址` : `邀请已复制 · 房间 #${code}`, "success");
+    } catch {
+      // 局域网 HTTP 环境通常没有 Clipboard API，保留可选中复制的文本。
+      if (this.events.signal.aborted) return;
+      this.showSheet("invite", `邀请好友 · #${code}`, `<p class="m-explain">把下面的邀请发给同一局域网内的朋友。</p>
+        <textarea readonly aria-label="邀请信息">${escape(msg)}</textarea>`);
+      this.sheet.querySelector("textarea").select();
+    }
+  }
+
+  shortcut(e) {
+    if (this.disconnected || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.repeat || this.sheet.open) return;
+    if (e.key === "Enter" && e.target.id === "monoBid") {
+      this.actionsEl.querySelector('[data-action="auction_bid"]')?.click();
+      return;
+    }
+    if (e.target.closest("input,textarea,select,[contenteditable]")) return;
+    if (e.key === "Escape" && this.bus) this.ui("cancelBus");
+    if (e.code !== "Space" || e.target.closest("button") || this.bus) return;
+    const action = this.canRoll() ? "roll" : this.hasRolled() ? "end_turn" : null;
+    if (action) {
+      e.preventDefault();
+      this.sendAction({ action });
+    }
+  }
+
+  onClick(event) {
+    const btn = event.target.closest("button");
+    if (!btn || btn.disabled) return;
+    const d = btn.dataset;
+    if (this.disconnected && d.ui !== "leave" && d.ui !== "confirm" && d.ui !== "close") return this.reconnect();
+    for (const key of ["side", "news", "book"]) if (d[key]) return this.setTab(key, d[key]);
+    if (d.profile) return this.showProfile(d.profile);
+    if (d.inspect != null) return this.inspect(Number(d.inspect));
+    if (d.finance) return this.confirmTrade(d.finance, Number(d.cell));
+    if (d.ui) return this.ui(d.ui);
+    if (d.bid) {
+      const input = this.el("monoBid");
+      input.value = Math.min(Number(input.max), Math.max(Number(input.min), Number(input.value) + Number(d.bid)));
+      return;
+    }
+    if (!d.action) return;
+    const intent = { action: d.action };
+    if (d.cell != null) intent.cellIndex = Number(d.cell);
+    if (d.steps) intent.steps = Number(d.steps);
+    if (d.hex) intent.hexId = d.hex;
+    if (d.choice) intent.choice = d.choice;
+    if (d.pick) intent.pick = d.pick;
+    if (d.all != null) intent.all = true;
+    if (d.action === "auction_bid") intent.amount = Number(this.el("monoBid").value);
+    if (d.action === "interact_stake") intent.percent = Number(this.el("monoStake").value);
+    this.sendAction(intent);
+  }
+
+  ui(key) {
+    const s = this.state;
+    switch (key) {
+      case "copy": return this.copyInvite();
+      case "settings": return this.showSettings();
+      case "sound":
+        this.app.toggleSound();
+        this.el("monoTools").innerHTML = panels.tools(this.app);
+        if (this.sheet.open) this.showSettings();
+        return;
+      case "animate":
+        this.animate = !this.animate;
+        try { localStorage.setItem("lng_mono_motion", this.animate ? "on" : "off"); } catch { /* 仅本局生效 */ }
+        this.syncMotion();
+        return this.showSettings();
+      case "guide": return this.showSheet("guide", "环岛指南", panels.guide(s));
+      case "finance": return this.showProfile(this.myId());
+      case "bus":
+      case "cancelBus":
+        if (key === "bus" && !canBus(s, this.me())) {
+          return showToast(!this.me().tickets ? "车票用完了，过起点或停在停车场可补票" : "轮到你首次掷骰前，可用车票走 1～3 格", "info");
+        }
+        this.bus = key === "bus" && !this.bus;
+        this.renderDock();
+        this.board.highlight(s, this.selected, this.bus);
+        return;
+      case "result": return this.showResult();
+      case "close": return this.sheet.close();
+      case "confirm":
+        this.sheet.close();
+        return this.confirmed();
+      case "leave": return this.confirmLeave();
+      case "back": return this.app.leaveToLobby();
+      case "restart":
+        if (s.gameOver) return this.app.send({ type: "restart" });
+        return this.confirm("restart", "重新开始？", "所有人的资产和进度都会重置，保留当前座位与房规。", "重开",
+          () => this.app.send({ type: "restart" }));
+      case "surrender":
+        return this.confirm("surrender", "确定认输？", "你将退出本局竞争。其余玩家可以继续，地契归还银行。", "认输",
+          () => this.app.send({ type: "surrender" }));
+    }
+  }
 
   sendAction(payload) {
-    this.app.sendMonopolyAction(payload);
-  }
-
-  myId() {
-    return this.app.clientId;
-  }
-
-  me() {
-    return this.state?.players?.[this.myId()] || null;
-  }
-
-  isMyTurn() {
-    const s = this.state;
-    if (!s || s.gameOver) return false;
-    return s.order?.[s.currentIndex] === this.myId();
-  }
-
-  canRoll() {
-    const s = this.state;
-    if (!s || !this.isMyTurn() || s.pendingBuy) return false;
-    return s.phase === "WAITING_ROLL" || (s.phase === "DECIDING" && s.extraRoll);
-  }
-
-  /* ==================== 渲染入口 ==================== */
-
-  render() {
-    this.renderBoard();
-    this.renderBar();
-    this.renderActions();
-    this.renderPlayers();
-    this.renderOwn();
-    this.renderLog();
-  }
-
-  /* ==================== Canvas 棋盘 ==================== */
-
-  renderBoard() {
-    const ctx = this.ctx;
-
-    // 位图对齐 CSS 显示尺寸 × dpr，保证像素级清晰（窗口缩放时自动跟随）
-    fitCanvas(this.canvas, ctx, BOARD_PX, BOARD_PX);
-
-    ctx.clearRect(0, 0, BOARD_PX, BOARD_PX);
-
-    ctx.fillStyle = "#14171C";
-    ctx.fillRect(0, 0, BOARD_PX, BOARD_PX);
-
-    const board = this.state?.board;
-    if (!board) return;
-
-    board.forEach((cell) => this.drawCell(cell));
-    this.drawCenter();
-    this.drawPieces();
-  }
-
-  cellBg(cell) {
-    switch (cell.type) {
-      case "property":
-        return "#1B2027";
-      case "railroad":
-        return "rgba(217,164,65,.10)";
-      case "utility":
-        return "rgba(96,165,250,.10)";
-      case "chance":
-        return "rgba(74,222,128,.09)";
-      case "chest":
-        return "rgba(251,191,36,.09)";
-      case "tax":
-        return "rgba(248,113,113,.09)";
-      case "gotojail":
-        return "rgba(248,113,113,.14)";
-      case "jail":
-        return "rgba(148,163,184,.10)";
-      case "go":
-        return "rgba(217,164,65,.14)";
-      default:
-        return "#191D24";
-    }
-  }
-
-  drawCell(cell) {
-    const ctx = this.ctx;
-    const [row, col] = gridOf(cell.index);
-    const x = col * CELL;
-    const y = row * CELL;
-
-    ctx.fillStyle = this.cellBg(cell);
-    ctx.fillRect(x, y, CELL, CELL);
-    ctx.strokeStyle = "rgba(255,255,255,.10)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, CELL - 1, CELL - 1);
-
-    const info = this.state.properties?.[cell.index];
-    const BAR = 10;
-
-    // 顶部组色条（朝向棋盘外侧）
-    if (cell.type === "property") {
-      ctx.fillStyle = cell.groupHex || "#666";
-      if (row === 0) ctx.fillRect(x, y + CELL - BAR, CELL, BAR);
-      else if (row === 10) ctx.fillRect(x, y, CELL, BAR);
-      else if (col === 0) ctx.fillRect(x + CELL - BAR, y, BAR, CELL);
-      else if (col === 10) ctx.fillRect(x, y, BAR, CELL);
-    }
-
-    const isCorner = cell.index % 10 === 0;
-    if (isCorner) this.drawCorner(cell, x, y);
-    else this.drawLabel(cell, x, y);
-
-    // 抵押标记
-    if (info?.mortgaged) {
-      ctx.save();
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = "#0E1013";
-      ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
-      ctx.restore();
-      ctx.fillStyle = "#F87171";
-      ctx.font = "600 11px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("抵押", x + CELL / 2, y + CELL / 2);
-    }
-
-    // 房屋 / 旅馆
-    if (info && info.houses > 0 && !info.mortgaged) this.drawHouses(info, x, y, row, col);
-
-    // 所有权描边
-    if (info?.ownerId && !info.mortgaged) {
-      const owner = this.state.players[info.ownerId];
-      const hex = owner ? PLAYER_HEX[owner.color] : "#999";
-      ctx.strokeStyle = hex;
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(x + 1.5, y + 1.5, CELL - 3, CELL - 3);
-    }
-  }
-
-  drawCorner(cell, x, y) {
-    const ctx = this.ctx;
-    const conf = CORNER_LABEL[cell.index] || { big: "?", sub: "" };
-
-    ctx.fillStyle = "#D9A441";
-    ctx.font = "700 26px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(conf.big, x + CELL / 2, y + CELL / 2 - 12);
-
-    ctx.fillStyle = "#99A1AD";
-    ctx.font = "9px system-ui, sans-serif";
-    wrapText(conf.sub, 5).forEach((ln, i) => {
-      ctx.fillText(ln, x + CELL / 2, y + CELL / 2 + 14 + i * 10);
-    });
-
-    if (cell.index === 30) {
-      ctx.strokeStyle = "rgba(248,113,113,.5)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x + 3, y + 3, CELL - 6, CELL - 6);
-    }
-  }
-
-  drawLabel(cell, x, y) {
-    const ctx = this.ctx;
-    const [row, col] = gridOf(cell.index);
-    const BAR = 10;
-    const isSide = (col === 0 || col === 10) && row !== 0 && row !== 10;
-
-    if (isSide) {
-      // 侧边格：名称竖排（贴外侧），价格横排于内侧底角
-      const label = SHORT_NAME[cell.name] || cell.name;
-      const chars = label.split("");
-      const inner = col === 0 ? x + CELL - BAR : x + BAR;
-      const cx = inner + (col === 0 ? -(CELL - BAR) / 2 : (CELL - BAR) / 2);
-      const maxH = CELL - 16;
-      const fs = Math.max(9, Math.min(13, maxH / chars.length));
-      const lh = fs + 1.5;
-      const startY = y + CELL / 2 - ((chars.length - 1) * lh) / 2;
-
-      ctx.fillStyle = "#E7EAEF";
-      ctx.font = `600 ${fs}px system-ui, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      chars.forEach((ch, i) => ctx.fillText(ch, cx, startY + i * lh));
-
-      if (cell.price) {
-        ctx.fillStyle = "#6B7280";
-        ctx.font = "9px system-ui, sans-serif";
-        ctx.fillText(String(cell.price), inner + (col === 0 ? -12 : 12), y + CELL - 10);
-      }
+    if (this.pending || this.disconnected) return;
+    if (!this.app.sendMonopolyAction({ ...payload, decision: this.state.decision })) {
+      this.reconnect();
+      showToast("连接中断，恢复后再试", "warn");
       return;
     }
-
-    // 上下边格：名称横排 + 价格
-    const top = row === 0;
-    const areaTop = top ? y + 6 : y + BAR + 6;
-    const lines = wrapText(cell.name, 4);
-    const lh = 12;
-    const startY = areaTop + lh / 2;
-
-    ctx.fillStyle = "#E7EAEF";
-    ctx.font = "600 11px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    lines.forEach((ln, i) => ctx.fillText(ln, x + CELL / 2, startY + i * lh));
-
-    if (cell.price) {
-      ctx.fillStyle = "#D9A441";
-      ctx.font = "600 10px system-ui, sans-serif";
-      ctx.fillText(`¥${cell.price}`, x + CELL / 2, y + CELL - (top ? 14 : BAR + 12));
-    }
+    this.pending = payload.action;
+    this.dock.setAttribute("aria-busy", "true");
+    this.pendingTimer = setTimeout(() => {
+      this.clearPending();
+      this.app.send({ type: "monopoly_sync" });
+      showToast("暂未收到回应，请检查连接或重试", "warn");
+    }, 4000);
+    sfx.play("click");
   }
 
-  drawHouses(info, x, y, row, col) {
-    const ctx = this.ctx;
-    const count = info.houses; // 1-4 房屋，5 旅馆
-    const size = 7;
-
-    // 房屋排列在内侧（朝向棋盘中心）
-    const vertical = (col === 0 || col === 10) && row !== 0 && row !== 10;
-    const cells = count === 5 ? 1 : count;
-    const span = cells * (size + 3);
-    const baseX = vertical ? x + CELL / 2 : x + CELL / 2 - span / 2 + size / 2;
-    const baseY = vertical ? y + CELL / 2 - span / 2 + size / 2 : y + CELL / 2;
-
-    for (let i = 0; i < cells; i++) {
-      const w = count === 5 ? size * 2.2 : size;
-      const h = size;
-      const px = vertical ? baseX - w / 2 : baseX + i * (size + 3) - w / 2;
-      const py = vertical ? baseY + i * (size + 3) - h / 2 : baseY - h / 2;
-      ctx.fillStyle = count === 5 ? "#F87171" : "#4ADE80";
-      ctx.fillRect(px, py, w, h);
-      ctx.strokeStyle = "rgba(0,0,0,.5)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px + 0.5, py + 0.5, w - 1, h - 1);
-    }
-  }
-
-  drawCenter() {
-    const ctx = this.ctx;
-    const s = this.state;
-    const x = CELL + 8;
-    const y = CELL + 8;
-    const w = CELL * 9 - 16;
-    const h = CELL * 9 - 16;
-
-    ctx.fillStyle = "#101318";
-    roundRect(ctx, x, y, w, h, 14);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(217,164,65,.18)";
-    ctx.lineWidth = 1;
-    roundRect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 14);
-    ctx.stroke();
-
-    const cx = x + w / 2;
-
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    ctx.fillStyle = "#D9A441";
-    ctx.font = "700 32px system-ui, sans-serif";
-    ctx.fillText("大富翁 · 厦门", cx, y + h / 2 - 96);
-
-    ctx.fillStyle = "#6B7280";
-    ctx.font = "14px system-ui, sans-serif";
-    ctx.fillText("环岛 40 格 · 买地盖楼 · 最后存活者胜", cx, y + h / 2 - 60);
-
-    // 当前回合玩家
-    const cur = s.order?.[s.currentIndex];
-    const curP = cur ? s.players[cur] : null;
-    if (curP) {
-      ctx.fillStyle = PLAYER_HEX[curP.color];
-      ctx.beginPath();
-      ctx.arc(cx - 58, y + h / 2 - 4, 9, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#E7EAEF";
-      ctx.font = "600 20px system-ui, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(`轮到 ${PLAYER_NAMES[curP.color]}`, cx - 42, y + h / 2 - 4);
-      ctx.textAlign = "center";
-    }
-
-    // 骰子
-    if (s.dice) {
-      const [d1, d2] = s.dice;
-      const boxSize = 52;
-      const gap = 16;
-      const totalW = boxSize * 2 + gap;
-      const bx = cx - totalW / 2;
-      const by = y + h / 2 + 28;
-
-      [d1, d2].forEach((val, i) => {
-        const px = bx + i * (boxSize + gap);
-        ctx.fillStyle = "#1D222A";
-        roundRect(ctx, px, by, boxSize, boxSize, 8);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,.12)";
-        ctx.lineWidth = 1;
-        roundRect(ctx, px + 0.5, by + 0.5, boxSize - 1, boxSize - 1, 8);
-        ctx.stroke();
-
-        // 使用 DOM 面板中的点位代替（这里仅显示数字，保证可读性）
-        ctx.fillStyle = "#D9A441";
-        ctx.font = "700 26px system-ui, sans-serif";
-        ctx.fillText(String(val), px + boxSize / 2, by + boxSize / 2 + 1);
-      });
-
-      ctx.fillStyle = "#99A1AD";
-      ctx.font = "12px system-ui, sans-serif";
-      ctx.fillText(`合计 ${d1 + d2} 步${d1 === d2 ? "（双数可再掷）" : ""}`, cx, by + boxSize + 20);
-    }
-
-    // 最近动作
-    if (s.lastAction) {
-      ctx.fillStyle = "#99A1AD";
-      ctx.font = "13px system-ui, sans-serif";
-      const lines = wrapText(s.lastAction, 22).slice(-2);
-      lines.forEach((ln, i) => {
-        ctx.fillText(ln, cx, y + h - 74 + i * 20);
-      });
-    }
-
-    if (s.gameOver) {
-      ctx.fillStyle = "#D9A441";
-      ctx.font = "700 22px system-ui, sans-serif";
-      ctx.fillText(
-        s.winner ? `${PLAYER_NAMES[s.winner] || s.winner}获胜` : "牌局结束",
-        cx,
-        y + h - 28,
-      );
-    }
-  }
-
-  drawPieces() {
-    const ctx = this.ctx;
-    const s = this.state;
-    const alive = Object.values(s.players || {}).filter((p) => !p.bankrupt);
-    const byPos = {};
-    alive.forEach((p) => {
-      (byPos[p.position] = byPos[p.position] || []).push(p);
-    });
-
-    Object.entries(byPos).forEach(([pos, list]) => {
-      const idx = Number(pos);
-      const [row, col] = gridOf(idx);
-      const x = col * CELL;
-      const y = row * CELL;
-      const n = list.length;
-      const vertical = col === 0 || col === 10;
-
-      // 棋子落在格子靠内侧的区域，避免遮挡地名
-      const inset = 24;
-      const spacing = Math.min(16, (CELL - inset * 2) / Math.max(1, n - 1 || 1));
-
-      list.forEach((p, i) => {
-        const offset = (i - (n - 1) / 2) * spacing;
-        const cx = vertical ? x + CELL / 2 + (col === 0 ? inset : -inset) : x + CELL / 2 + offset;
-        const cy = vertical ? y + CELL / 2 + offset : y + CELL / 2 + (row === 0 ? inset : -inset);
-
-        const isCurrent = s.order?.[s.currentIndex] === p.id;
-
-        ctx.beginPath();
-        ctx.fillStyle = PLAYER_HEX[p.color] || "#999";
-        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = isCurrent ? "#D9A441" : "rgba(0,0,0,.65)";
-        ctx.lineWidth = isCurrent ? 3 : 2;
-        ctx.stroke();
-
-        if (p.inJail) {
-          ctx.fillStyle = "#0E1013";
-          ctx.font = "700 9px system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("班", cx, cy + 0.5);
-        }
-      });
-    });
-  }
-
-  /* ==================== DOM 面板 ==================== */
-
-  renderBar() {
-    const s = this.state;
-    if (!s) return;
-
-    const d = s.dice;
-    const pipCls = d ? "mono-pip" : "mono-pip blank";
-    this.barEl.innerHTML = `
-      <span class="mono-dice">
-        骰子
-        <span class="${pipCls}">${d ? d[0] : "-"}</span>
-        <span class="${pipCls}">${d ? d[1] : "-"}</span>
-        ${d ? `<b style="color:var(--text)">${d[0] + d[1]}</b>` : ""}
-      </span>
-      <span class="tag ${s.gameOver ? "tag-over" : this.isMyTurn() ? "tag-live" : "tag-wait"}">
-        ${s.gameOver ? "已结束" : !s.gameStarted ? "等待玩家" : this.isMyTurn() ? "你的回合" : "等待对手"}
-      </span>
-    `;
-  }
-
-  renderActions() {
-    const s = this.state;
-    if (!s) return;
-
-    const btn = (action, label, cls = "btn", extra = "") =>
-      `<button class="${cls}" type="button" data-action="${action}" ${extra}>${label}</button>`;
-
-    const parts = [];
-
-    if (s.gameOver) {
-      parts.push('<span style="color:var(--text-3);font-size:.8125rem">本局已结束，可点击「重新开始」</span>');
-    } else if (!s.gameStarted) {
-      parts.push('<span style="color:var(--text-3);font-size:.8125rem">等待更多玩家加入（至少 2 人）</span>');
-    } else {
-      const me = this.me();
-      const myTurn = this.isMyTurn();
-
-      if (myTurn && s.pendingBuy) {
-        const cell = s.board[s.pendingBuy.cellIndex];
-        parts.push(btn("buy", `买入「${cell.name}」¥${cell.price}`, "btn btn-solid"));
-        parts.push(btn("end_turn", "放弃购买"));
-      } else {
-        if (this.canRoll()) {
-          parts.push(btn("roll", "掷骰子", "btn btn-solid"));
-        }
-        if (myTurn && !s.pendingBuy) {
-          parts.push(btn("end_turn", "结束回合"));
-        }
-      }
-
-      if (myTurn && me?.inJail) {
-        if (me.jailCards > 0) parts.push(btn("use_jail_card", `使用请假条（${me.jailCards}）`));
-        parts.push(btn("pay_bail", "交加班费 ¥50 下班"));
-      }
-
-      if (!myTurn) {
-        parts.push(
-          `<span style="color:var(--text-3);font-size:.8125rem">${
-            s.phase === "DECIDING" ? "等待对手操作…" : "等待对手掷骰…"
-          }</span>`,
-        );
-      }
-    }
-
-    this.actionsEl.innerHTML = parts.join("");
-  }
-
-  renderPlayers() {
-    const s = this.state;
-    if (!s) return;
-
-    const rows = Object.values(s.players).map((p) => {
-      const isCur = s.order?.[s.currentIndex] === p.id;
-      const tags = [];
-      if (p.id === this.myId()) tags.push("你");
-      if (p.inJail) tags.push("加班中");
-      if (p.jailCards > 0) tags.push(`请假条×${p.jailCards}`);
-      if (p.bankrupt) tags.push("已出局");
-
-      const cellName = s.board?.[p.position]?.name || "—";
-
-      return `
-        <div class="mono-p ${isCur ? "turn" : ""} ${p.bankrupt ? "out" : ""}">
-          <span class="sw" style="background:${PLAYER_HEX[p.color] || "#999"}"></span>
-          <span class="who">${PLAYER_NAMES[p.color] || p.color}${tags.length ? ` · ${tags.join(" ")}` : ""}<br><small style="color:var(--text-3)">${cellName}</small></span>
-          <span class="cash">¥${p.cash}</span>
-        </div>
-      `;
-    });
-
-    this.playersEl.innerHTML = rows.join("");
-  }
-
-  renderOwn() {
-    const s = this.state;
-    if (!s) return;
-
-    const myProps = Object.values(s.properties || {})
-      .filter((info) => info.ownerId === this.myId())
-      .map((info) => ({ info, cell: s.board[info.cellIndex] }));
-
-    if (!myProps.length) {
-      this.ownEl.innerHTML =
-        '<span style="color:var(--text-3);font-size:.75rem">你还没有地产，掷骰走格踩到空地即可购买</span>';
-      return;
-    }
-
-    const canOperate = this.isMyTurn() && !s.gameOver;
-
-    this.ownEl.innerHTML = myProps
-      .map(({ info, cell }) => {
-        const owned = Object.values(s.properties).filter(
-          (x) => x.ownerId === this.myId() && s.board[x.cellIndex]?.group === cell.group,
-        ).length;
-        const groupTotal = s.board.filter(
-          (c) => c.type === "property" && c.group === cell.group,
-        ).length;
-        const monopoly = owned === groupTotal;
-
-        const ops = [];
-        if (canOperate) {
-          if (info.mortgaged) {
-            ops.push(
-              `<button class="btn btn-sm" type="button" data-action="unmortgage" data-cell="${cell.index}">赎回</button>`,
-            );
-          } else {
-            if (cell.type === "property" && monopoly && info.houses < 5) {
-              ops.push(
-                `<button class="btn btn-sm" type="button" data-action="build" data-cell="${cell.index}">盖房 ¥${cell.houseCost}</button>`,
-              );
-            }
-            if (cell.type === "property" && info.houses > 0) {
-              ops.push(
-                `<button class="btn btn-sm" type="button" data-action="sell_house" data-cell="${cell.index}">卖房</button>`,
-              );
-            }
-            if (info.houses === 0) {
-              ops.push(
-                `<button class="btn btn-sm" type="button" data-action="mortgage" data-cell="${cell.index}">抵押 ¥${Math.floor(cell.price / 2)}</button>`,
-              );
-            }
-          }
-        }
-
-        const houseText =
-          cell.type === "property"
-            ? info.houses === 5
-              ? "旅馆"
-              : info.houses > 0
-                ? `${info.houses} 栋`
-                : "空地"
-            : cell.type === "railroad"
-              ? "码头"
-              : "公用";
-
-        return `
-          <div class="own-row ${info.mortgaged ? "mortgaged" : ""}">
-            <span class="own-dot" style="background:${cell.groupHex || "#8A94A3"}"></span>
-            <span class="own-name">${cell.name}<small>${houseText}${monopoly ? " · 垄断" : ""}${info.mortgaged ? " · 已抵押" : ""}</small></span>
-            <span class="own-ops">${ops.join("")}</span>
-          </div>
-        `;
-      })
-      .join("");
-  }
-
-  renderLog() {
-    const s = this.state;
-    if (!s) return;
-    const lines = (s.log || []).slice(-30);
-    this.logEl.innerHTML = lines.map((t) => `<div>${this.escape(t)}</div>`).join("");
-    this.logEl.scrollTop = this.logEl.scrollHeight;
-  }
-
-  escape(text) {
-    return String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  }
-
-  _handleActionClick(e) {
-    const el = e.target.closest("[data-action]");
-    if (!el) return;
-    const action = el.dataset.action;
-    const cellIndex = el.dataset.cell !== undefined ? Number(el.dataset.cell) : undefined;
-
-    this.app.playSound(action === "roll" ? "select" : "move");
-    this.sendAction(cellIndex === undefined ? { action } : { action, cellIndex });
+  clearPending() {
+    clearTimeout(this.pendingTimer);
+    this.pending = null;
+    this.dock.removeAttribute("aria-busy");
   }
 }

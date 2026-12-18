@@ -1,0 +1,170 @@
+{
+  "variants": {
+    "quanzhou": {
+      "name": "泉州麻将",
+      "engine": "minnan",
+      "hand": 13,
+      "sets": 4,
+      "tiles": "flower",
+      "dir": 1,
+      "reserve": 16,
+      "jin": true,
+      "flowers": true,
+      "qiangjin": true,
+      "dealer": "stay",
+      "chow": "option",
+      "note": "按泉州市区常见打法：十三张、一百四十四张（含八花）。补花后牌墙最后一张为金，金可代任意牌。单游是打出后下一摸任意牌可胡，摸到金可升双游、三游。剩 16 张臭庄，连庄底分翻倍（最多 ×8）。计分：庄底 2、闲底 1；平胡由点炮者付 1 底，自摸每家 2 底，游金 / 双游 / 三游为每家 4 / 8 / 16 底。",
+      "options": [
+        { "key": "allowPinghu", "label": "允许平胡", "type": "bool", "default": true, "help": "关掉后，手里有金不能点炮，只能自摸或游金" },
+        { "key": "canChow", "label": "允许吃", "type": "bool", "default": true },
+        { "key": "youjin", "label": "允许游金", "type": "bool", "default": true },
+        { "key": "sanjindao", "label": "三金倒", "type": "bool", "default": true },
+        { "key": "flowerHu", "label": "八张花可胡", "type": "bool", "default": true }
+      ]
+    },
+    "anxi": {
+      "name": "安溪麻将",
+      "engine": "minnan",
+      "hand": 13,
+      "sets": 4,
+      "tiles": "flower",
+      "dir": 1,
+      "reserve": 16,
+      "jin": true,
+      "flowers": true,
+      "qiangjin": true,
+      "dealer": "stay",
+      "chow": "option",
+      "note": "安溪没有一份统一的公开牌谱，牌张先按泉州市区十三张开金。默认收成「仅可游金、不可吃」；建房时可以改回能平胡、能吃。计分与泉州相同。",
+      "options": [
+        { "key": "onlyYoujin", "label": "仅可游金", "type": "bool", "default": true, "help": "打开后不能普通自摸或点炮，只能游金、三金倒、抢金、天胡" },
+        { "key": "canChow", "label": "允许吃", "type": "bool", "default": false },
+        { "key": "allowPinghu", "label": "允许平胡", "type": "bool", "default": false, "help": "仅在关掉「仅可游金」后有意义" },
+        { "key": "youjin", "label": "允许游金", "type": "bool", "default": true },
+        { "key": "sanjindao", "label": "三金倒", "type": "bool", "default": true }
+      ]
+    },
+    "xiamen": {
+      "name": "厦门麻将",
+      "engine": "minnan",
+      "hand": 13,
+      "sets": 4,
+      "tiles": "flower",
+      "dir": 1,
+      "reserve": 0,
+      "jin": true,
+      "flowers": true,
+      "qiangjin": true,
+      "dealer": "stay",
+      "chow": "option",
+      "note": "十三张、八花、开金，游金方式和泉州相同。默认有金不能点炮，只能自摸或游金。牌墙摸完即流局。",
+      "options": [
+        { "key": "allowPinghu", "label": "允许平胡", "type": "bool", "default": false, "help": "关掉就是有金不能点炮" },
+        { "key": "canChow", "label": "允许吃", "type": "bool", "default": true },
+        { "key": "youjin", "label": "允许游金", "type": "bool", "default": true },
+        { "key": "sanjindao", "label": "三金倒", "type": "bool", "default": true },
+        { "key": "flowerHu", "label": "八张花可胡", "type": "bool", "default": true }
+      ]
+    },
+    "putian": {
+      "name": "莆田麻将",
+      "engine": "putian",
+      "hand": 16,
+      "sets": 5,
+      "tiles": "putian",
+      "dir": -1,
+      "reserve": 0,
+      "jin": true,
+      "baiReplace": true,
+      "baiJinFlip": true,
+      "qiangjin": true,
+      "dealer": "winner",
+      "chow": "option",
+      "note": "按现在通行的莆田打法：只有万、筒、条和白板，十六张，逆时针行牌。白板不是金时亮出并补牌。胡牌为五面子一对。平胡点炮付 1 倍底分，自摸每家 2 倍，抢杠一家付 6 倍，三金倒 / 抢金 / 天胡 / 游金每家 3 倍，三金游每家 4 倍。底分含庄闲、金、白板和杠。",
+      "options": [
+        { "key": "allowPinghu", "label": "允许平胡", "type": "bool", "default": true },
+        { "key": "canChow", "label": "允许吃", "type": "bool", "default": true },
+        { "key": "youjin", "label": "允许游金", "type": "bool", "default": true },
+        { "key": "sanjindao", "label": "三金倒", "type": "bool", "default": true }
+      ]
+    },
+    "riichi": {
+      "name": "日本麻将 · 雀魂",
+      "engine": "riichi",
+      "hand": 13,
+      "sets": 4,
+      "tiles": "standard",
+      "dir": 1,
+      "reserve": 0,
+      "dealer": "riichi",
+      "chow": "yes",
+      "round": "riichi",
+      "note": "按雀魂四人桌：25000 点起，立直 1000，本场 300。默认半庄、赤宝牌 3 枚、食断、一发、里宝、杠宝、击飞。无切上满贯、无人与，允许多家和。流局有听牌罚符、流局满贯、四风连打、四杠散了、四家立直、九种九牌。",
+      "options": [
+        {
+          "key": "match",
+          "label": "局数",
+          "type": "select",
+          "default": "hanchan",
+          "choices": [
+            { "value": "east", "label": "东风战" },
+            { "value": "hanchan", "label": "半庄（东南）" }
+          ]
+        },
+        { "key": "aka", "label": "赤宝牌", "type": "bool", "default": true },
+        { "key": "kuitan", "label": "食断", "type": "bool", "default": true },
+        { "key": "ippatsu", "label": "一发", "type": "bool", "default": true },
+        { "key": "ura", "label": "里宝", "type": "bool", "default": true },
+        { "key": "tobi", "label": "击飞", "type": "bool", "default": true, "help": "有人分数低于 0 时整场结束" }
+      ]
+    },
+    "guiyang": {
+      "name": "贵阳捉鸡",
+      "engine": "zhuoji",
+      "hand": 13,
+      "sets": 4,
+      "tiles": "suits",
+      "dir": 1,
+      "reserve": 0,
+      "dealer": "zhuoji",
+      "chow": "no",
+      "note": "一百零八张，不能吃，第一家胡牌就结束并翻鸡。幺鸡（一条）和乌骨鸡（八筒）是常鸡，翻牌的下一张是翻牌鸡。冲锋鸡、责任鸡、豆分开算。没杠时平胡不能点炮（豆豆通行证）。本版未做报听。牌型只取最高的一种。",
+      "options": [
+        { "key": "pass", "label": "豆豆通行证", "type": "bool", "default": true, "help": "没杠时，平胡只能自摸" },
+        { "key": "yaoji", "label": "幺鸡（一条）", "type": "bool", "default": true },
+        { "key": "wugu", "label": "乌骨鸡（八筒）", "type": "bool", "default": true },
+        { "key": "benji", "label": "本鸡", "type": "bool", "default": false, "help": "翻开的那张牌本身也算鸡" }
+      ]
+    },
+    "xueliu": {
+      "name": "四川血流成河",
+      "engine": "xueliu",
+      "hand": 13,
+      "sets": 4,
+      "tiles": "suits",
+      "dir": 1,
+      "reserve": 0,
+      "dingque": true,
+      "dealer": "rotate",
+      "chow": "no",
+      "note": "一百零八张，开局定缺，不能吃。胡了不离桌，牌墙摸完才结束。番数按 2 的幂计倍（平胡 1 倍）。默认 16 番封顶、过手胡、呼叫转移、一炮多响。结束时查花猪、查大叫。",
+      "options": [
+        {
+          "key": "cap",
+          "label": "封顶",
+          "type": "select",
+          "default": 16,
+          "choices": [
+            { "value": 8, "label": "8 番" },
+            { "value": 16, "label": "16 番" },
+            { "value": 32, "label": "32 番" },
+            { "value": 0, "label": "不封顶" }
+          ]
+        },
+        { "key": "zimoFan", "label": "自摸加番", "type": "bool", "default": false },
+        { "key": "transfer", "label": "呼叫转移", "type": "bool", "default": true },
+        { "key": "guoshou", "label": "过手胡", "type": "bool", "default": true }
+      ]
+    }
+  }
+}
